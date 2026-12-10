@@ -28,17 +28,21 @@ contract Simulate is Script {
     uint64 constant GAS = 100_000;
     uint256 constant FEE = 2 gwei;
     uint256 constant COST = uint256(GAS) * FEE;
-    string[8] REASONS = ["", "PAUSED", "CALLER_NOT_SENDER", "BAD_SHAPE", "TARGET_NOT_ALLOWED", "GAS_OVER_CAP", "OVERDUE", "OVER_CREDIT_LIMIT"];
+    string[9] REASONS = ["", "PAUSED", "CALLER_NOT_SENDER", "BAD_SHAPE", "TARGET_NOT_ALLOWED", "GAS_OVER_CAP", "OVERDUE", "OVER_CREDIT_LIMIT", "NOT_ENROLLED"];
     string out = "[";
     uint256 n;
 
     function run() external {
         s = new CreditSponsor(address(new RegistryStub()), 200_000, 3 * COST, COST, 10 * COST, 1 days);
         s.setTarget(APP, true);
+        s.enroll(A, true);
+        s.enroll(B, true);
+        vm.fee(FEE);
         vm.deal(A, 1 ether);
 
         check("B control: valid call within credit", B, B, APP, 0, GAS);
         check("C calls willPay posing as A", C, A, APP, 0, GAS);
+        check("D: fresh wallet nobody enrolled (sybil)", address(0xD), address(0xD), APP, 0, GAS);
         check("A targets a non-allowlisted contract", A, A, address(0xBAD), 0, GAS);
         check("A attaches nonzero value", A, A, APP, 1, GAS);
         check("A inflates gasLimit over cap", A, A, APP, 0, 300_000);
@@ -69,7 +73,7 @@ contract Simulate is Script {
         for (uint256 i; i < logs.length; i++) {
             if (logs[i].topics[0] == keccak256("Rejected(address,uint8)")) {
                 uint8 r = abi.decode(logs[i].data, (uint8));
-                if (r < 8) reason = REASONS[r];
+                if (r < 9) reason = REASONS[r];
             }
         }
         (uint256 debtAfter,,) = s.accounts(sender);

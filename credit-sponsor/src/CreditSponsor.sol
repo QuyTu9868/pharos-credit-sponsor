@@ -26,6 +26,9 @@ contract CreditSponsor is ISponsor {
     }
 
     mapping(address => Account) public accounts;
+    // Only wallets an app vouched for get credit, so fresh throwaway wallets get nothing (anti-sybil).
+    mapping(address => bool) public enrolled;
+    mapping(address => bool) public isEnroller;
 
     event Charged(address indexed user, address indexed target, uint256 cost, uint256 debt, uint64 dueAt);
     event Rejected(address indexed user, uint8 reason); // only visible in eth_call simulations, rejection rolls back
@@ -39,8 +42,12 @@ contract CreditSponsor is ISponsor {
     uint8 constant R_GAS = 5;
     uint8 constant R_OVERDUE = 6;
     uint8 constant R_LIMIT = 7;
+    uint8 constant R_NOT_ENROLLED = 8;
+
+    event Enrolled(address indexed user, address indexed by, bool on);
 
     error OnlyOwner();
+    error OnlyEnroller();
     error NothingToRepay();
 
     modifier onlyOwner() {
@@ -68,6 +75,7 @@ contract CreditSponsor is ISponsor {
     // ---------------------------------------------------------------- views
 
     function creditLimit(address user) public view returns (uint256) {
+        if (!enrolled[user]) return 0;
         uint256 l = baseLimit + uint256(accounts[user].onTimeRepays) * limitStep;
         return l > maxLimit ? maxLimit : l;
     }
@@ -99,10 +107,14 @@ contract CreditSponsor is ISponsor {
         if (ctx.calls.length != 1 || ctx.calls[0].value != 0) return _reject(ctx.sender, R_SHAPE);
         if (!allowedTarget[ctx.calls[0].to]) return _reject(ctx.sender, R_TARGET);
         if (ctx.gasLimit > maxGasLimit) return _reject(ctx.sender, R_GAS);
+        if (!enrolled[ctx.sender]) return _reject(ctx.sender, R_NOT_ENROLLED);
         if (isOverdue(ctx.sender)) return _reject(ctx.sender, R_OVERDUE);
 
-        // Worst-case fee: real gasUsed is unknown during validation.
-        uint256 cost = uint256(ctx.gasLimit) * ctx.maxFeePerGas;
+        // Price at what this block actually charges, not the sender's maxFee ceiling.
+        // gasLimit stays an upper bound: real gasUsed is unknown during validation.
+        uint256 price = block.basefee + ctx.effectivePriorityFeePerGas;
+        if (price > ctx.maxFeePerGas) price = ctx.maxFeePerGas;
+        uint256 cost = uint256(ctx.gasLimit) * price;
         Account storage a = accounts[ctx.sender];
         if (a.debt + cost > creditLimit(ctx.sender)) return _reject(ctx.sender, R_LIMIT);
 
@@ -144,6 +156,17 @@ contract CreditSponsor is ISponsor {
     }
 
     // ---------------------------------------------------------------- admin
+
+    /// @notice An app (enroller) vouches for a real user, e.g. after signup or a captcha.
+    function enroll(address user, bool on) external {
+        if (msg.sender != owner && !isEnroller[msg.sender]) revert OnlyEnroller();
+        enrolled[user] = on;
+        emit Enrolled(user, msg.sender, on);
+    }
+
+    function setEnroller(address app, bool on) external onlyOwner {
+        isEnroller[app] = on;
+    }
 
     function setTarget(address target, bool allowed) external onlyOwner {
         allowedTarget[target] = allowed;

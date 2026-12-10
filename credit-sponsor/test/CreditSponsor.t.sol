@@ -34,6 +34,44 @@ contract CreditSponsorTest is Test {
         // maxGas 200k, base line = 3 txs, +1 tx per on-time repay, max 5 txs, 1 day term
         s = new CreditSponsor(address(reg), 200_000, 3 * COST, COST, 5 * COST, 1 days);
         s.setTarget(app, true);
+        s.enroll(a, true);
+        vm.fee(FEE); // block base fee; ctx priority is 0, so price = FEE
+    }
+
+    function test_unenrolledWalletGetsNoCredit() public {
+        address fresh = address(0xF00D);
+        assertEq(s.creditLimit(fresh), 0);
+        assertFalse(pay(fresh)); // throwaway wallet: nothing to drain
+        s.enroll(fresh, true);
+        assertTrue(pay(fresh));
+    }
+
+    function test_onlyOwnerOrEnrollerCanEnroll() public {
+        vm.prank(c);
+        vm.expectRevert(CreditSponsor.OnlyEnroller.selector);
+        s.enroll(c, true);
+        s.setEnroller(app, true);
+        vm.prank(app);
+        s.enroll(c, true);
+        assertTrue(s.enrolled(c));
+    }
+
+    function test_chargesAtBlockPriceNotMaxFee() public {
+        Call[] memory calls = new Call[](1);
+        calls[0] = Call(app, 0, hex"12345678");
+        // maxFee 10x the base fee, priority 0.1 gwei: debt uses base + priority
+        PaymentContext memory p = PaymentContext(688689, a, 0, GAS, 10 * FEE, 0.1 gwei, calls, "");
+        vm.prank(a);
+        assertTrue(s.willPay(p));
+        (uint256 debt,,) = s.accounts(a);
+        assertEq(debt, uint256(GAS) * (FEE + 0.1 gwei));
+    }
+
+    function test_priceCappedAtMaxFee() public {
+        vm.fee(5 * FEE); // base fee spiked above the sender's maxFee
+        assertTrue(pay(a));
+        (uint256 debt,,) = s.accounts(a);
+        assertEq(debt, COST); // capped at gasLimit * maxFee
     }
 
     function ctx(address sender, address to, uint256 value, uint64 gas) internal pure returns (PaymentContext memory p) {

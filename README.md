@@ -4,7 +4,8 @@ A Track 1 sponsor policy for Pharos native sponsored transactions (`0x53`) on At
 
 Most sponsor policies give each wallet a quota that resets every period. CreditSponsor turns sponsored gas into a credit line instead:
 
-- The sponsor fronts gas and books `gasLimit × maxFeePerGas` as the sender's debt.
+- The sponsor fronts gas and books `gasLimit × (baseFee + priorityFee)` as the sender's debt, capped at `maxFeePerGas`. It charges the price the block actually uses, not the sender's ceiling.
+- Only wallets an app has enrolled (after signup, a captcha, etc.) get credit. A fresh throwaway wallet has a limit of 0, so spinning up many wallets drains nothing.
 - Each wallet has a credit limit. A request that would cross it is declined.
 - Debt has a due date. An overdue wallet is frozen until it repays.
 - Anyone can repay for a user, for example a game paying from the player's rewards. Overpayment is refunded.
@@ -22,7 +23,7 @@ Use case: onboarding users with zero balance. They play or transact first, and s
 | `credit-sponsor/test/CreditSponsor.t.sol` | Foundry tests, including a fuzz test that debt never exceeds the limit |
 | `credit-sponsor/script/Deploy.s.sol` | Deploy script, allowlists the challenge ReferenceApp |
 | `credit-sponsor/script/Simulate.s.sol` | Reproducible preflight decisions: `forge script script/Simulate.s.sol --tc Simulate` |
-| `credit-sponsor/evidence/preflight-decisions.json` | Output: 11 cases with inputs, decision, reason, debt before/after |
+| `credit-sponsor/evidence/preflight-decisions.json` | Output: 12 cases with inputs, decision, reason, debt before/after |
 
 ## Run
 
@@ -42,7 +43,7 @@ After deploy, the owner calls `setRegistryMaxGasPrice(2 gwei)` and `fundAndLock(
 
 ## Status
 
-- Contract and local tests: done (13 tests pass).
+- Contract and local tests: done (17 tests pass).
 - On-chain deploy and funding: waiting for Track 1 funding.
 - Boundary evidence against ChallengeSponsor: in progress.
 

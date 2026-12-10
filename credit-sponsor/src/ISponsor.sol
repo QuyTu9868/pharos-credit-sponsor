@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.24;
 
-/// Field order follows PharosNetwork/pharos-proposal sponsored_transaction.md.
-/// shortcut: the starter kit uses (contextFlags, gasLimit, maxFeePerGas) in slots 4-6 with the same selector;
-/// confirm on Atlantic before mainnet-style use, swap the two structs if the kit is right.
+/// Matches the starter kit v0.20.0 interface for Atlantic v0.19.0 (selector 0x1e0cf379).
 struct Call {
     address to;
     uint256 value;
@@ -16,7 +14,7 @@ struct PaymentContext {
     uint64 nonce;
     uint64 gasLimit;
     uint256 maxFeePerGas;
-    uint256 maxPriorityFeePerGas;
+    uint256 effectivePriorityFeePerGas;
     Call[] calls;
     bytes payerData;
 }
