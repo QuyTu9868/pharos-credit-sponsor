@@ -1,0 +1,53 @@
+# CreditSponsor: use now, pay gas later
+
+A Track 1 sponsor policy for Pharos native sponsored transactions (`0x53`) on Atlantic testnet (chain 688689).
+
+Most sponsor policies give each wallet a quota that resets every period. CreditSponsor turns sponsored gas into a credit line instead:
+
+- The sponsor fronts gas and books `gasLimit × maxFeePerGas` as the sender's debt.
+- Each wallet has a credit limit. A request that would cross it is declined.
+- Debt has a due date. An overdue wallet is frozen until it repays.
+- Anyone can repay for a user, for example a game paying from the player's rewards. Overpayment is refunded.
+- Repaying the full debt on time raises the limit (up to a cap). Repaying late resets it.
+- Repayments are locked straight back into the SponsorRegistry vault, so the pool refills itself.
+
+Use case: onboarding users with zero balance. They play or transact first, and settle gas once they earn or get funded.
+
+## Layout
+
+| Path | What |
+| --- | --- |
+| `credit-sponsor/src/CreditSponsor.sol` | The `willPay` policy |
+| `credit-sponsor/src/ISponsor.sol` | 8-field `PaymentContext` (matches starter kit v0.20.0) |
+| `credit-sponsor/test/CreditSponsor.t.sol` | Foundry tests, including a fuzz test that debt never exceeds the limit |
+| `credit-sponsor/script/Deploy.s.sol` | Deploy script, allowlists the challenge ReferenceApp |
+
+## Run
+
+```bash
+cd credit-sponsor
+forge install foundry-rs/forge-std --no-git
+forge test
+```
+
+Deploy (needs a funded deployer key in your environment, never commit it):
+
+```bash
+forge script script/Deploy.s.sol --rpc-url https://atlantic.dplabs-internal.com --private-key $PRIVATE_KEY_DEPLOYER --broadcast
+```
+
+After deploy, the owner calls `setRegistryMaxGasPrice(2 gwei)` and `fundAndLock()` with enough PROS to clear the registry water level.
+
+## Status
+
+- Contract and local tests: done (13 tests pass).
+- On-chain deploy and funding: waiting for Track 1 funding.
+- Boundary evidence against ChallengeSponsor: in progress.
+
+## AI use
+
+Code was written with an AI assistant (Claude) under the author's direction. Design decisions and verification are the author's.
+
+## License
+
+MIT
