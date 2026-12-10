@@ -41,11 +41,21 @@ forge script script/Deploy.s.sol --rpc-url https://atlantic.dplabs-internal.com 
 
 After deploy, the owner calls `setRegistryMaxGasPrice(2 gwei)` and `fundAndLock()` with enough PROS to clear the registry water level.
 
+## Deployed
+
+CreditSponsor on Atlantic: `0x0028d030a2e4124475a6b55dbA8906EEbF1F085b`. Evidence and tx hashes: [SUBMISSION_PROOF.md](SUBMISSION_PROOF.md).
+
+| Script | What |
+| --- | --- |
+| `scripts/onchain-preflight.mjs` | Read-only `eth_call` of `willPay` on Atlantic for 7 boundary cases |
+| `scripts/credit-boundaries.mjs` | Real sponsored txs: B control, revert books debt, over limit, repay, reopen. Needs a funded vault |
+
 ## Status
 
 - Contract and local tests: done (17 tests pass).
-- On-chain deploy and funding: waiting for Track 1 funding.
-- Boundary evidence against ChallengeSponsor: done, see `evidence/challenge-sponsor/` (challenge 01 and 02 passed, B control succeeded).
+- Deployed on Atlantic, A and B enrolled, live preflight done.
+- Vault funding: requested via Track 1 funding.
+- Boundary evidence against ChallengeSponsor: done (challenge 01 and 02 passed, B control succeeded).
 
 ## AI use
 
