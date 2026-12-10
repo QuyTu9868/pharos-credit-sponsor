@@ -45,7 +45,7 @@ After deploy, the owner calls `setRegistryMaxGasPrice(2 gwei)` and `fundAndLock(
 
 - Contract and local tests: done (17 tests pass).
 - On-chain deploy and funding: waiting for Track 1 funding.
-- Boundary evidence against ChallengeSponsor: in progress.
+- Boundary evidence against ChallengeSponsor: done, see `evidence/challenge-sponsor/` (challenge 01 and 02 passed, B control succeeded).
 
 ## AI use
 
