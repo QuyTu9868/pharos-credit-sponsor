@@ -21,6 +21,8 @@ Use case: onboarding users with zero balance. They play or transact first, and s
 | `credit-sponsor/src/ISponsor.sol` | 8-field `PaymentContext` (matches starter kit v0.20.0) |
 | `credit-sponsor/test/CreditSponsor.t.sol` | Foundry tests, including a fuzz test that debt never exceeds the limit |
 | `credit-sponsor/script/Deploy.s.sol` | Deploy script, allowlists the challenge ReferenceApp |
+| `credit-sponsor/script/Simulate.s.sol` | Reproducible preflight decisions: `forge script script/Simulate.s.sol --tc Simulate` |
+| `credit-sponsor/evidence/preflight-decisions.json` | Output: 11 cases with inputs, decision, reason, debt before/after |
 
 ## Run
 
