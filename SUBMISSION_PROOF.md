@@ -29,7 +29,7 @@ Effective gas price was 1 gwei for every tx.
 - **Approved, then the app reverts:** the **sponsor** pays, the sender's balance delta is 0, and quota is still spent. The quota reserve was `gasLimit × maxFee = 150,000 × 10 gwei = 0.0015 PROS`, while the actual fee was `34,233 × 1 gwei ≈ 0.000034 PROS`. That is about 44 times more than the gas really cost.
 - **Direct `willPay` call by A (type 0x02):** A pays as a normal tx and no sponsor budget moves.
 
-CreditSponsor also books the worst case, `gasLimit × maxFeePerGas`, because `willPay` must stay deterministic and cannot read `block.basefee`. It limits the overcharge in two ways: a 200k per-tx gas cap, and a 2 gwei registry price cap, so a signed `maxFeePerGas` above 2 gwei is rejected before inclusion.
+CreditSponsor also books the worst case, `gasLimit × maxFeePerGas`, because `willPay` must stay deterministic and cannot read `block.basefee`. It limits the overcharge in two ways. First, a per-tx gas cap sized from measurement: `willPay` costs about 120k gas on a user's first charge (cold storage writes) and `run(1)` about 29k, so the cap is 150k, roughly the first-charge total plus 15%. Second, a 2 gwei registry price cap, so a signed `maxFeePerGas` above 2 gwei is rejected before inclusion. Clients sign 1.5 gwei. A charge then books 150k × 1.5 gwei = 0.000225 PROS against a real fee of about 0.00013 PROS on the first charge and less on later ones. The exact ratio per tx is in the reconciliation table of `evidence/credit-boundaries.json`.
 
 ## 3. CreditSponsor boundaries
 
@@ -42,8 +42,8 @@ CreditSponsor also books the worst case, `gasLimit × maxFeePerGas`, because `wi
 | C: never enrolled (throwaway wallet) | reject | not enrolled |
 | A targets a non-allowlisted contract | reject | target not allowed |
 | A attaches nonzero value | reject | bad shape |
-| A gasLimit 300k over the 200k cap | reject | gas over cap |
-| A at the cap | accept | |
+| A gasLimit 200k over the 150k cap | reject | gas over cap |
+| A at the 150k cap | accept | |
 
 **Full lifecycle, local** (`forge script script/Simulate.s.sol --tc Simulate`). Output: `credit-sponsor/evidence/preflight-decisions.json`. 12 cases: credit fills, over limit declined, repay grows the limit, overdue frozen.
 
@@ -56,6 +56,7 @@ CreditSponsor also books the worst case, `gasLimit × maxFeePerGas`, because `wi
 | Registry `setMaxGasPrice(2 gwei)` | `0x1d1fc1d7e9f0484495cbdb53942b4c20dad114dd66eb67c747810d747586c56c` |
 | Enroll A | `0x375895ced799c2da6a408c40f411aa65475730d4f3a03b06c308b322b867a46d` |
 | Enroll B | `0xe4beea5f5017c39a4c1aad6486559ca04da9c79d345683058b5a9fa97c737729` |
+| `setPolicy`: gas cap 200k → 150k | `0xdd6db5175afd73ff2e5db5e96cc61cd523d28c02f4a2fc60fc315ba7614193f5` |
 
 An earlier deployment (`0x0028…085b`) read `block.timestamp`/`block.basefee` in `willPay` and had no vault exit. It was replaced after the Pharos review and is never funded.
 

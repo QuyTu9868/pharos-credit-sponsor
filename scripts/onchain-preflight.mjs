@@ -26,8 +26,8 @@ const cases = [
   ["C: wallet never enrolled (sybil)", C, C, APP, 0n, 100_000n, "NOT_ENROLLED"],
   ["A targets a non-allowlisted contract", A, A, "0x000000000000000000000000000000000000dEaD", 0n, 100_000n, "TARGET_NOT_ALLOWED"],
   ["A attaches nonzero value", A, A, APP, 1n, 100_000n, "BAD_SHAPE"],
-  ["A inflates gasLimit over the 200k cap", A, A, APP, 0n, 300_000n, "GAS_OVER_CAP"],
-  ["A at the gas cap", A, A, APP, 0n, 200_000n, "OK"],
+  ["A inflates gasLimit over the 150k cap", A, A, APP, 0n, 200_000n, "GAS_OVER_CAP"],
+  ["A at the 150k gas cap", A, A, APP, 0n, 150_000n, "OK"],
 ];
 
 const out = [];

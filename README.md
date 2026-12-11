@@ -93,6 +93,14 @@ CreditSponsor on Atlantic: `0x921C48176ea5c231d36a12c2F9402eb44eE6ABaE`. Evidenc
 - Vault funding: requested via Track 1 funding.
 - Boundary evidence against ChallengeSponsor: done (challenge 01 and 02 passed, B control succeeded).
 
+## Known limits and next steps
+
+- **Debt is booked at the worst case.** `willPay` cannot see `gasUsed` or the base fee, so it books `gasLimit × maxFeePerGas`. The registry settles the real fee, so a user's debt is higher than the gas actually burned. Mitigations today: a measured 150k gas cap, and clients signing 1.5 gwei under a 2 gwei registry cap. Next step: an owner `creditBack(user, amount)` computed off-chain from receipts.
+- **Owner trust.** The owner (or enrollers it appoints) decides who gets credit, advances epochs and can forgive debt. Next step: put the owner behind a multisig, and run `advanceEpoch` from a public keeper.
+- **Bad debt.** A user can walk away from what they owe. The loss is capped by their credit line, and only enrolled wallets get one. Next step: let an app post a bond that backs its users' credit.
+- **Wallet support.** Common wallets cannot sign type `0x53` yet, so sponsored calls go through `scripts/lib/sponsored_tx.js` or an app backend. The user page covers status and repayment, which are normal transactions.
+- **Explorer verification.** Pharosscan's `/verify_contract/verify` endpoint failed with a CORS error during the challenge. The exact compiler input and constructor arguments are in `credit-sponsor/evidence/`.
+
 ## AI use
 
 Code was written with an AI assistant (Claude) under the author's direction. Design decisions and verification are the author's.
