@@ -17,11 +17,13 @@ contract CreditSponsor is ISponsor {
     uint256 public baseLimit; // credit line for a new user, in wei
     uint256 public limitStep; // extra credit per on-time repayment
     uint256 public maxLimit; // credit line ceiling
-    uint256 public term; // seconds from first unpaid charge to due date
+    uint64 public termEpochs; // epochs from first unpaid charge to due date
+    // willPay must be deterministic (no block.timestamp), so time is an owner-bumped counter.
+    uint64 public epoch;
 
     struct Account {
         uint256 debt;
-        uint64 dueAt; // 0 when debt is 0
+        uint64 dueEpoch; // 0 when debt is 0
         uint32 onTimeRepays;
     }
 
@@ -30,7 +32,7 @@ contract CreditSponsor is ISponsor {
     mapping(address => bool) public enrolled;
     mapping(address => bool) public isEnroller;
 
-    event Charged(address indexed user, address indexed target, uint256 cost, uint256 debt, uint64 dueAt);
+    event Charged(address indexed user, address indexed target, uint256 cost, uint256 debt, uint64 dueEpoch);
     event Rejected(address indexed user, uint8 reason); // only visible in eth_call simulations, rejection rolls back
     event Repaid(address indexed user, address indexed payer, uint256 amount, uint256 debt, bool onTime);
 
@@ -45,6 +47,7 @@ contract CreditSponsor is ISponsor {
     uint8 constant R_NOT_ENROLLED = 8;
 
     event Enrolled(address indexed user, address indexed by, bool on);
+    event EpochAdvanced(uint64 epoch);
 
     error OnlyOwner();
     error OnlyEnroller();
@@ -61,7 +64,7 @@ contract CreditSponsor is ISponsor {
         uint256 _baseLimit,
         uint256 _limitStep,
         uint256 _maxLimit,
-        uint256 _term
+        uint64 _termEpochs
     ) {
         registry = ISponsorRegistry(_registry);
         owner = msg.sender;
@@ -69,7 +72,7 @@ contract CreditSponsor is ISponsor {
         baseLimit = _baseLimit;
         limitStep = _limitStep;
         maxLimit = _maxLimit;
-        term = _term;
+        termEpochs = _termEpochs;
     }
 
     // ---------------------------------------------------------------- views
@@ -82,7 +85,7 @@ contract CreditSponsor is ISponsor {
 
     function isOverdue(address user) public view returns (bool) {
         Account storage a = accounts[user];
-        return a.debt > 0 && block.timestamp > a.dueAt;
+        return a.debt > 0 && epoch > a.dueEpoch;
     }
 
     function availableCredit(address user) external view returns (uint256) {
@@ -110,17 +113,15 @@ contract CreditSponsor is ISponsor {
         if (!enrolled[ctx.sender]) return _reject(ctx.sender, R_NOT_ENROLLED);
         if (isOverdue(ctx.sender)) return _reject(ctx.sender, R_OVERDUE);
 
-        // Price at what this block actually charges, not the sender's maxFee ceiling.
-        // gasLimit stays an upper bound: real gasUsed is unknown during validation.
-        uint256 price = block.basefee + ctx.effectivePriorityFeePerGas;
-        if (price > ctx.maxFeePerGas) price = ctx.maxFeePerGas;
-        uint256 cost = uint256(ctx.gasLimit) * price;
+        // Worst-case fee from signed fields only (block.basefee would break determinism).
+        // The registry settles the real gasUsed * effectiveGasPrice afterwards.
+        uint256 cost = uint256(ctx.gasLimit) * ctx.maxFeePerGas;
         Account storage a = accounts[ctx.sender];
         if (a.debt + cost > creditLimit(ctx.sender)) return _reject(ctx.sender, R_LIMIT);
 
-        if (a.debt == 0) a.dueAt = uint64(block.timestamp + term);
+        if (a.debt == 0) a.dueEpoch = epoch + termEpochs;
         a.debt += cost;
-        emit Charged(ctx.sender, ctx.calls[0].to, cost, a.debt, a.dueAt);
+        emit Charged(ctx.sender, ctx.calls[0].to, cost, a.debt, a.dueEpoch);
         return true;
     }
 
@@ -140,9 +141,9 @@ contract CreditSponsor is ISponsor {
         uint256 amount = msg.value > a.debt ? a.debt : msg.value;
         a.debt -= amount;
 
-        bool onTime = block.timestamp <= a.dueAt;
+        bool onTime = epoch <= a.dueEpoch;
         if (a.debt == 0) {
-            a.dueAt = 0;
+            a.dueEpoch = 0;
             // Clearing the full debt on time grows the line; clearing it late resets the record.
             a.onTimeRepays = onTime ? a.onTimeRepays + 1 : 0;
         }
@@ -172,7 +173,7 @@ contract CreditSponsor is ISponsor {
         allowedTarget[target] = allowed;
     }
 
-    function setPolicy(uint64 _maxGasLimit, uint256 _baseLimit, uint256 _limitStep, uint256 _maxLimit, uint256 _term)
+    function setPolicy(uint64 _maxGasLimit, uint256 _baseLimit, uint256 _limitStep, uint256 _maxLimit, uint64 _termEpochs)
         external
         onlyOwner
     {
@@ -180,7 +181,12 @@ contract CreditSponsor is ISponsor {
         baseLimit = _baseLimit;
         limitStep = _limitStep;
         maxLimit = _maxLimit;
-        term = _term;
+        termEpochs = _termEpochs;
+    }
+
+    /// @notice Moves the billing clock forward (e.g. once a day from a keeper). Debts past due freeze.
+    function advanceEpoch() external onlyOwner {
+        emit EpochAdvanced(++epoch);
     }
 
     function setPaused(bool _paused) external onlyOwner {
@@ -190,7 +196,7 @@ contract CreditSponsor is ISponsor {
     /// @notice Owner-forgiven debt (e.g. promo). Does not touch the repayment record.
     function forgive(address user) external onlyOwner {
         accounts[user].debt = 0;
-        accounts[user].dueAt = 0;
+        accounts[user].dueEpoch = 0;
     }
 
     function fundAndLock() external payable onlyOwner {
@@ -201,4 +207,21 @@ contract CreditSponsor is ISponsor {
     function setRegistryMaxGasPrice(uint256 p) external onlyOwner {
         registry.setMaxGasPrice(p);
     }
+
+    /// @notice Starts a full exit: the registry requires amount == whole locked balance. Sponsorship stops meanwhile.
+    function withdrawVault(uint256 amount) external onlyOwner {
+        registry.withdraw(amount);
+    }
+
+    /// @notice Finishes the exit after the registry delay; the PROS arrive at this contract via receive().
+    function claimVault() external onlyOwner {
+        registry.claim();
+    }
+
+    function sweep(address payable to) external onlyOwner {
+        (bool ok,) = to.call{value: address(this).balance}("");
+        require(ok, "sweep failed");
+    }
+
+    receive() external payable {}
 }

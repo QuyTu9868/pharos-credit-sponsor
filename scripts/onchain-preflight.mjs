@@ -4,7 +4,7 @@ import { ethers } from "ethers";
 import fs from "fs";
 
 const RPC = process.env.PHAROS_RPC_URL || "https://atlantic.dplabs-internal.com";
-const SPONSOR = "0x0028d030a2e4124475a6b55dbA8906EEbF1F085b";
+const SPONSOR = "0x921C48176ea5c231d36a12c2F9402eb44eE6ABaE";
 const APP = "0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983"; // ReferenceApp
 const A = "0x5ef514219D6738e34D7148A083Da88DaaBeFfe28";
 const B = "0x2080a9DFD57c2b4352b5C14D4a724D019E5931EF";

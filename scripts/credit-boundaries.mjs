@@ -16,7 +16,7 @@ for (const f of [".env", "starter-kit/.env"]) {
 
 const BROADCAST = process.argv.includes("--broadcast");
 const RPC = process.env.PHAROS_RPC_URL || "https://atlantic.dplabs-internal.com";
-const SPONSOR = "0x0028d030a2e4124475a6b55dbA8906EEbF1F085b";
+const SPONSOR = "0x921C48176ea5c231d36a12c2F9402eb44eE6ABaE";
 const REGISTRY = "0x6971878D08a820dCd2ac83a879752788aDE4F6C5";
 const APP = "0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983";
 const GAS = 200_000n; // the policy's per-tx cap

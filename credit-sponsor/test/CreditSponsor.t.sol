@@ -16,6 +16,21 @@ contract RegistryMock {
     function setMaxGasPrice(uint256 p) external {
         maxGasPriceOf[msg.sender] = p;
     }
+
+    mapping(address => uint256) public pending;
+
+    function withdraw(uint256 amount) external {
+        require(amount == lockedBalanceOf[msg.sender], "full exit only");
+        lockedBalanceOf[msg.sender] = 0;
+        pending[msg.sender] = amount;
+    }
+
+    function claim() external {
+        uint256 amt = pending[msg.sender];
+        pending[msg.sender] = 0;
+        (bool ok,) = msg.sender.call{value: amt}("");
+        require(ok, "claim transfer failed");
+    }
 }
 
 contract CreditSponsorTest is Test {
@@ -31,11 +46,10 @@ contract CreditSponsorTest is Test {
 
     function setUp() public {
         reg = new RegistryMock();
-        // maxGas 200k, base line = 3 txs, +1 tx per on-time repay, max 5 txs, 1 day term
-        s = new CreditSponsor(address(reg), 200_000, 3 * COST, COST, 5 * COST, 1 days);
+        // maxGas 200k, base line = 3 txs, +1 tx per on-time repay, max 5 txs, due 1 epoch later
+        s = new CreditSponsor(address(reg), 200_000, 3 * COST, COST, 5 * COST, 1);
         s.setTarget(app, true);
         s.enroll(a, true);
-        vm.fee(FEE); // block base fee; ctx priority is 0, so price = FEE
     }
 
     function test_unenrolledWalletGetsNoCredit() public {
@@ -56,22 +70,42 @@ contract CreditSponsorTest is Test {
         assertTrue(s.enrolled(c));
     }
 
-    function test_chargesAtBlockPriceNotMaxFee() public {
+    function test_chargesWorstCaseFromSignedFields() public {
         Call[] memory calls = new Call[](1);
         calls[0] = Call(app, 0, hex"12345678");
-        // maxFee 10x the base fee, priority 0.1 gwei: debt uses base + priority
-        PaymentContext memory p = PaymentContext(688689, a, 0, GAS, 10 * FEE, 0.1 gwei, calls, "");
+        PaymentContext memory p = PaymentContext(688689, a, 0, GAS, 3 * FEE, 0.1 gwei, calls, "");
         vm.prank(a);
         assertTrue(s.willPay(p));
         (uint256 debt,,) = s.accounts(a);
-        assertEq(debt, uint256(GAS) * (FEE + 0.1 gwei));
+        assertEq(debt, uint256(GAS) * 3 * FEE); // gasLimit * maxFeePerGas
     }
 
-    function test_priceCappedAtMaxFee() public {
-        vm.fee(5 * FEE); // base fee spiked above the sender's maxFee
+    function test_willPayIgnoresBlockContext() public {
+        // Same input must give the same decision and charge whatever the block looks like.
+        uint256 snap = vm.snapshotState();
         assertTrue(pay(a));
-        (uint256 debt,,) = s.accounts(a);
-        assertEq(debt, COST); // capped at gasLimit * maxFee
+        (uint256 d1,,) = s.accounts(a);
+        vm.revertToState(snap);
+        vm.warp(block.timestamp + 365 days);
+        vm.roll(block.number + 1_000_000);
+        vm.fee(500 gwei);
+        assertTrue(pay(a));
+        (uint256 d2,,) = s.accounts(a);
+        assertEq(d1, d2);
+    }
+
+    function test_vaultExitRoundTrip() public {
+        s.fundAndLock{value: 1 ether}();
+        vm.prank(c);
+        vm.expectRevert(CreditSponsor.OnlyOwner.selector);
+        s.withdrawVault(1 ether);
+        s.withdrawVault(1 ether);
+        s.claimVault(); // PROS land in the sponsor via receive()
+        assertEq(address(s).balance, 1 ether);
+        address payable to = payable(address(0xBEEF));
+        s.sweep(to);
+        assertEq(to.balance, 1 ether);
+        assertEq(address(s).balance, 0);
     }
 
     function ctx(address sender, address to, uint256 value, uint64 gas) internal pure returns (PaymentContext memory p) {
@@ -87,9 +121,9 @@ contract CreditSponsorTest is Test {
 
     function test_chargesDebtAndSetsDueDate() public {
         assertTrue(pay(a));
-        (uint256 debt, uint64 dueAt,) = s.accounts(a);
+        (uint256 debt, uint64 dueEpoch,) = s.accounts(a);
         assertEq(debt, COST);
-        assertEq(dueAt, block.timestamp + 1 days);
+        assertEq(dueEpoch, s.epoch() + 1);
     }
 
     function test_rejectsOverCreditLimit() public {
@@ -148,7 +182,8 @@ contract CreditSponsorTest is Test {
         vm.prank(a);
         s.repay{value: COST}(a); // on time, score 1
         assertTrue(pay(a));
-        vm.warp(block.timestamp + 1 days + 1);
+        s.advanceEpoch();
+        s.advanceEpoch(); // now past the due epoch
         assertTrue(s.isOverdue(a));
         assertEq(s.availableCredit(a), 0);
         assertFalse(pay(a)); // frozen

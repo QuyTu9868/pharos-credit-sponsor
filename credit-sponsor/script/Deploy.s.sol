@@ -12,8 +12,11 @@ contract Deploy is Script {
     function run() external {
         uint256 unit = 200_000 * 2 gwei; // one max-size tx at the 2 gwei cap
         vm.startBroadcast();
-        CreditSponsor s = new CreditSponsor(REGISTRY, 200_000, 3 * unit, unit, 10 * unit, 1 days);
+        CreditSponsor s = new CreditSponsor(REGISTRY, 200_000, 3 * unit, unit, 10 * unit, 1);
         s.setTarget(REFERENCE_APP, true);
+        s.setRegistryMaxGasPrice(2 gwei); // before locking: the cap sets the water level
+        s.enroll(0x5ef514219D6738e34D7148A083Da88DaaBeFfe28, true); // challenge wallet A
+        s.enroll(0x2080a9DFD57c2b4352b5C14D4a724D019E5931EF, true); // challenge wallet B
         vm.stopBroadcast();
         console.log("CreditSponsor", address(s));
     }

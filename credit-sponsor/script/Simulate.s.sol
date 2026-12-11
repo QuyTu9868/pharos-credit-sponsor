@@ -33,11 +33,10 @@ contract Simulate is Script {
     uint256 n;
 
     function run() external {
-        s = new CreditSponsor(address(new RegistryStub()), 200_000, 3 * COST, COST, 10 * COST, 1 days);
+        s = new CreditSponsor(address(new RegistryStub()), 200_000, 3 * COST, COST, 10 * COST, 1);
         s.setTarget(APP, true);
         s.enroll(A, true);
         s.enroll(B, true);
-        vm.fee(FEE);
         vm.deal(A, 1 ether);
 
         check("B control: valid call within credit", B, B, APP, 0, GAS);
@@ -53,7 +52,8 @@ contract Simulate is Script {
         vm.prank(A);
         s.repay{value: 3 * COST}(A);
         check("A after on-time repay (limit grew to 4 units)", A, A, APP, 0, GAS);
-        vm.warp(block.timestamp + 1 days + 1);
+        s.advanceEpoch();
+        s.advanceEpoch();
         check("A overdue", A, A, APP, 0, GAS);
 
         vm.writeFile("evidence/preflight-decisions.json", string.concat(out, "\n]\n"));

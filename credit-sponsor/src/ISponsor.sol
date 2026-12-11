@@ -26,5 +26,7 @@ interface ISponsor {
 interface ISponsorRegistry {
     function lockFor(address payer) external payable;
     function setMaxGasPrice(uint256 maxGasPrice) external;
+    function withdraw(uint256 amount) external;
+    function claim() external;
     function lockedBalanceOf(address payer) external view returns (uint256);
 }

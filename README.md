@@ -4,10 +4,11 @@ A Track 1 sponsor policy for Pharos native sponsored transactions (`0x53`) on At
 
 Most sponsor policies give each wallet a quota that resets every period. CreditSponsor turns sponsored gas into a credit line instead:
 
-- The sponsor fronts gas and books `gasLimit × (baseFee + priorityFee)` as the sender's debt, capped at `maxFeePerGas`. It charges the price the block actually uses, not the sender's ceiling.
+- The sponsor fronts gas and books `gasLimit × maxFeePerGas` as the sender's debt. `willPay` reads only signed fields and its own storage (no `block.timestamp`, `block.basefee`), so every node reaches the same decision.
 - Only wallets an app has enrolled (after signup, a captcha, etc.) get credit. A fresh throwaway wallet has a limit of 0, so spinning up many wallets drains nothing.
 - Each wallet has a credit limit. A request that would cross it is declined.
-- Debt has a due date. An overdue wallet is frozen until it repays.
+- Debt has a due date counted in epochs. The owner (or a keeper) calls `advanceEpoch()`, for example daily. An overdue wallet is frozen until it repays.
+- The owner can exit the vault: `withdrawVault(amount)` (full locked balance), then `claimVault()` after the registry delay, then `sweep(to)`. Locked PROS are never stranded.
 - Anyone can repay for a user, for example a game paying from the player's rewards. Overpayment is refunded.
 - Repaying the full debt on time raises the limit (up to a cap). Repaying late resets it.
 - Repayments are locked straight back into the SponsorRegistry vault, so the pool refills itself.
@@ -43,7 +44,7 @@ After deploy, the owner calls `setRegistryMaxGasPrice(2 gwei)` and `fundAndLock(
 
 ## Deployed
 
-CreditSponsor on Atlantic: `0x0028d030a2e4124475a6b55dbA8906EEbF1F085b`. Evidence and tx hashes: [SUBMISSION_PROOF.md](SUBMISSION_PROOF.md).
+CreditSponsor on Atlantic: `0x921C48176ea5c231d36a12c2F9402eb44eE6ABaE`. Evidence and tx hashes: [SUBMISSION_PROOF.md](SUBMISSION_PROOF.md).
 
 | Script | What |
 | --- | --- |
@@ -52,8 +53,8 @@ CreditSponsor on Atlantic: `0x0028d030a2e4124475a6b55dbA8906EEbF1F085b`. Evidenc
 
 ## Status
 
-- Contract and local tests: done (17 tests pass).
-- Deployed on Atlantic, A and B enrolled, live preflight done.
+- Contract and local tests: done (18 tests pass).
+- Deployed on Atlantic with registry `maxGasPrice` 2 gwei, A and B enrolled, live preflight done (7/7).
 - Vault funding: requested via Track 1 funding.
 - Boundary evidence against ChallengeSponsor: done (challenge 01 and 02 passed, B control succeeded).
 

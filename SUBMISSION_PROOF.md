@@ -4,7 +4,7 @@ Network: Pharos Atlantic testnet, chain 688689. Explorer: https://atlantic.pharo
 
 | Item | Address |
 | --- | --- |
-| CreditSponsor (this project) | `0x0028d030a2e4124475a6b55dbA8906EEbF1F085b` |
+| CreditSponsor (this project) | `0x921C48176ea5c231d36a12c2F9402eb44eE6ABaE` (registry `maxGasPrice` 2 gwei) |
 | ChallengeSponsor (organizer) | `0xfa219F1493D5ee63cEbC266327E40F0A299D431B` |
 | ReferenceApp (target) | `0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983` |
 | Wallet A / B / C | `0x5ef5…fe28` / `0x2080…31EF` / `0x3245…f803` |
@@ -29,7 +29,7 @@ Effective gas price was 1 gwei for every tx.
 - **Approved, then the app reverts:** the **sponsor** pays, the sender's balance delta is 0, and quota is still spent. The quota reserve was `gasLimit × maxFee = 150,000 × 10 gwei = 0.0015 PROS`, while the actual fee was `34,233 × 1 gwei ≈ 0.000034 PROS`. That is about 44 times more than the gas really cost.
 - **Direct `willPay` call by A (type 0x02):** A pays as a normal tx and no sponsor budget moves.
 
-CreditSponsor addresses the overcharge: it books debt at `gasLimit × (baseFee + priority)`, capped at `maxFee`, instead of at `maxFee`. `gasLimit` stays an upper bound because the real `gasUsed` is unknown during `willPay`.
+CreditSponsor also books the worst case, `gasLimit × maxFeePerGas`, because `willPay` must stay deterministic and cannot read `block.basefee`. It limits the overcharge in two ways: a 200k per-tx gas cap, and a 2 gwei registry price cap, so a signed `maxFeePerGas` above 2 gwei is rejected before inclusion.
 
 ## 3. CreditSponsor boundaries
 
@@ -51,10 +51,13 @@ CreditSponsor addresses the overcharge: it books debt at `gasLimit × (baseFee +
 
 | Step | Tx |
 | --- | --- |
-| Deploy | `0x96d82cd7109610e8a3c07e69335cf5d6999f7374d91d5a2596c977093263b029` |
-| Allowlist ReferenceApp | `0xa5d27d005e1c3736ed29136b99e0199d6530cd57aad04dfa35b9373bc80b0780` |
-| Enroll A | `0x634f9ee0270ccb56364fbb81739f20c4b195d39d54854d0cb0400e84db7869c4` |
-| Enroll B | `0x021730681fa9c6fc55eab2df07b8bfb9b6a2960e835968f530745516bd474993` |
+| Deploy | `0x5566acfbd93d7ca4fe4dd5f5013ed3a06ab821ea6a98532b2f761b4a831e53ef` |
+| Allowlist ReferenceApp | `0x60e01f15837eae2d6bba0b9aeb104e52bbf16322853e3e6176fe223f6debccb1` |
+| Registry `setMaxGasPrice(2 gwei)` | `0x1d1fc1d7e9f0484495cbdb53942b4c20dad114dd66eb67c747810d747586c56c` |
+| Enroll A | `0x375895ced799c2da6a408c40f411aa65475730d4f3a03b06c308b322b867a46d` |
+| Enroll B | `0xe4beea5f5017c39a4c1aad6486559ca04da9c79d345683058b5a9fa97c737729` |
+
+An earlier deployment (`0x0028…085b`) read `block.timestamp`/`block.basefee` in `willPay` and had no vault exit. It was replaced after the Pharos review and is never funded.
 
 **Pending vault funding:** `node scripts/credit-boundaries.mjs --broadcast` will run these sponsored txs:
 
