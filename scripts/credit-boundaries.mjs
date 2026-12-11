@@ -1,7 +1,8 @@
 // On-chain boundary run for CreditSponsor (needs the sponsor vault funded above the water level).
 //   node scripts/credit-boundaries.mjs              dry run: prints the plan and current state
 //   node scripts/credit-boundaries.mjs --broadcast  sends real 0x53 txs from A and B, writes evidence
-// Reads PRIVATE_KEY_A / PRIVATE_KEY_B from ./.env or starter-kit/.env. Never commit those files.
+// Reads PRIVATE_KEY_A / _B / _DEPLOYER from ./.env or starter-kit/.env. Never commit those files.
+// The deployer is the sponsor owner and plays "the app": it enrolls users and repays on their behalf.
 import { ethers } from "ethers";
 import fs from "fs";
 import { signSponsoredTransaction } from "./lib/sponsored_tx.js";
@@ -25,8 +26,17 @@ const MAX_FEE = 2_000_000_000n; // must stay <= the registry maxGasPrice set for
 const p = new ethers.JsonRpcProvider(RPC, 688689);
 const A = new ethers.Wallet(process.env.PRIVATE_KEY_A, p);
 const B = new ethers.Wallet(process.env.PRIVATE_KEY_B, p);
+const OWNER = new ethers.Wallet(process.env.PRIVATE_KEY_DEPLOYER, p);
+// A brand-new wallet that will hold exactly 0 PROS. Created once and kept in .env so reruns reuse it.
+if (!process.env.PRIVATE_KEY_ZERO) {
+  process.env.PRIVATE_KEY_ZERO = ethers.Wallet.createRandom().privateKey;
+  fs.appendFileSync(".env", `PRIVATE_KEY_ZERO=${process.env.PRIVATE_KEY_ZERO}\n`);
+}
+const Z = new ethers.Wallet(process.env.PRIVATE_KEY_ZERO, p);
 const s = new ethers.Contract(SPONSOR, [
-  "function accounts(address) view returns (uint256 debt,uint64 dueAt,uint32 onTimeRepays)",
+  "function accounts(address) view returns (uint256 debt,uint64 dueEpoch,uint32 onTimeRepays)",
+  "function enrolled(address) view returns (bool)",
+  "function enroll(address,bool)",
   "function creditLimit(address) view returns (uint256)",
   "function repay(address) payable",
 ], p);
@@ -58,6 +68,7 @@ async function sponsored(label, w, n) {
     status: r.status, gasUsed: String(r.gasUsed), effectiveGasPrice: String(r.gasPrice),
     debtBefore: before.debt, debtAfter: after.debt, debtDelta: String(BigInt(after.debt) - BigInt(before.debt)),
     senderBalanceDelta: String(BigInt(after.balance) - BigInt(before.balance)),
+    actualFee: String(r.gasUsed * r.gasPrice), // what the chain charged for this tx
   };
   console.log(label, "status", r.status, "debt +", row.debtDelta, "sender paid", -BigInt(row.senderBalanceDelta), hash);
   return row;
@@ -67,11 +78,11 @@ const state = {
   block: await p.getBlockNumber(),
   vaultLocked: String(await reg.lockedBalanceOf(SPONSOR)),
   vaultMaxGasPrice: String(await reg.maxGasPriceOf(SPONSOR)),
-  A: await snap(A), B: await snap(B),
+  A: await snap(A), B: await snap(B), zeroWallet: { address: Z.address, ...(await snap(Z)) },
 };
 console.log(JSON.stringify(state, null, 2));
 if (!BROADCAST) {
-  console.log("dry run. Plan: B control, A revert (still books debt), A fills credit, A over limit (declined), A repays, A sponsored again.");
+  console.log("dry run. Plan: B control, A revert (still books debt), A fills credit, A over limit (declined), the app repays for A, A sponsored again, then a 0-PROS wallet is enrolled and sponsored.");
   process.exit(0);
 }
 
@@ -84,13 +95,38 @@ for (let i = 0; i < 10; i++) {
   steps.push(row);
   if (row.debtDelta === "0") { row.step = "A over credit limit: declined"; break; }
 }
+// The app pays A's gas debt (e.g. out of A's in-game rewards). A spends nothing.
 const debt = (await s.accounts(A.address)).debt;
-const rp = await s.connect(A).repay(A.address, { value: debt });
+const aBal = await p.getBalance(A.address);
+const rp = await s.connect(OWNER).repay(A.address, { value: debt });
 const rr = await rp.wait();
-steps.push({ step: "A repays full debt on time (normal tx)", txHash: rp.hash, blockIncluded: rr.blockNumber, status: rr.status, repaid: String(debt), after: await snap(A) });
-console.log("A repaid", String(debt), rp.hash);
-steps.push(await sponsored("A after repay: credit reopened", A, 1n));
+steps.push({ step: "App repays A's full debt on time (third party, normal tx)", payer: OWNER.address, txHash: rp.hash, blockIncluded: rr.blockNumber, status: rr.status, repaid: String(debt), aBalanceDelta: String((await p.getBalance(A.address)) - aBal), after: await snap(A) });
+console.log("app repaid A's", String(debt), rp.hash);
+steps.push(await sponsored("A after repay: credit reopened and limit grown", A, 1n));
+
+// Zero-balance user: activate once (nonce > 0), drain to exactly 0, enroll, then use the app gas-free.
+if ((await p.getTransactionCount(Z.address)) === 0) {
+  const price = (await p.getFeeData()).gasPrice;
+  const fund = await OWNER.sendTransaction({ to: Z.address, value: 21_000n * price });
+  await fund.wait();
+  const back = await Z.sendTransaction({ to: OWNER.address, value: 0n, gasLimit: 21_000n, gasPrice: price, type: 0 });
+  await back.wait(); // spends the whole balance on gas: Z ends at 0 PROS with nonce 1
+  steps.push({ step: "Activate zero wallet (one normal tx, balance drained to 0)", fundTx: fund.hash, activationTx: back.hash, balanceAfter: String(await p.getBalance(Z.address)) });
+}
+if (!(await s.enrolled(Z.address))) {
+  const en = await s.connect(OWNER).enroll(Z.address, true);
+  await en.wait();
+  steps.push({ step: "App enrolls zero wallet", txHash: en.hash });
+}
+steps.push(await sponsored("0-PROS wallet calls the app gas-free", Z, 1n));
 
 fs.mkdirSync("evidence", { recursive: true });
-fs.writeFileSync("evidence/credit-boundaries.json", JSON.stringify({ sponsor: SPONSOR, before: state, steps, final: { A: await snap(A), B: await snap(B) } }, null, 2));
+// Fee reconciliation: debt booked up front (gasLimit * maxFee) vs what the chain charged.
+const reconciliation = steps.filter((x) => x.actualFee).map((x) => ({
+  step: x.step, txHash: x.txHash, status: x.status, bookedDebt: x.debtDelta, actualFee: x.actualFee,
+  paidBy: x.debtDelta !== "0" ? "sponsor" : "sender (declined)",
+  bookedOverActual: x.debtDelta !== "0" ? (Number(x.debtDelta) / Number(x.actualFee)).toFixed(1) + "x" : "-",
+}));
+console.table(reconciliation);
+fs.writeFileSync("evidence/credit-boundaries.json", JSON.stringify({ sponsor: SPONSOR, before: state, steps, reconciliation, final: { A: await snap(A), B: await snap(B), zeroWallet: await snap(Z) } }, null, 2));
 console.log("wrote evidence/credit-boundaries.json");

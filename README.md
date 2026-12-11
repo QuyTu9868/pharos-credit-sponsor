@@ -15,6 +15,35 @@ Most sponsor policies give each wallet a quota that resets every period. CreditS
 
 Use case: onboarding users with zero balance. They play or transact first, and settle gas once they earn or get funded.
 
+## How it works
+
+```mermaid
+sequenceDiagram
+    participant App as Your app (owner / enroller)
+    participant U as User wallet (0 PROS)
+    participant N as Pharos node
+    participant S as CreditSponsor
+    participant R as SponsorRegistry vault
+    App->>S: enroll(user)
+    U->>N: 0x53 tx, payer = CreditSponsor
+    N->>S: willPay(ctx) as the user
+    S-->>S: checks: caller, target, value, gas cap, enrolled, not overdue, debt + gasLimit*maxFee <= limit
+    S-->>N: true (debt booked) or false (declined)
+    N->>R: settle gasUsed * effectiveGasPrice from the vault
+    App->>S: repay(user) with PROS (or the user repays)
+    S->>R: lockFor(sponsor): repayment refills the vault
+```
+
+`willPay` reads only signed fields and its own storage, and writes only the sender's `accounts` slots (checked by `test_willPayWritesOnlySenderSlots`), so sponsored txs from different users never serialise on the payer.
+
+## Use it for your own app
+
+1. Deploy `CreditSponsor(registry, maxGasLimit, baseLimit, limitStep, maxLimit, termEpochs)` and `setTarget(yourContract, true)`.
+2. `setRegistryMaxGasPrice(cap)`, then `fundAndLock()` above the water level (blocks' max tx count × per-tx gas limit × cap; about 40 PROS at 2 gwei on Atlantic).
+3. After signup or a captcha, call `enroll(user, true)`, or give your backend `setEnroller(backend, true)`.
+4. Users send `0x53` txs naming the sponsor as payer (see `scripts/lib/sponsored_tx.js`). Read `availableCredit(user)` to show what is left.
+5. Run a keeper that calls `advanceEpoch()` once per billing period, and repay for users from your app's revenue with `repay(user)`. To shut down: `withdrawVault`, wait 256 blocks, `claimVault`, `sweep`.
+
 ## Layout
 
 | Path | What |
@@ -59,7 +88,7 @@ CreditSponsor on Atlantic: `0x921C48176ea5c231d36a12c2F9402eb44eE6ABaE`. Evidenc
 
 ## Status
 
-- Contract and local tests: done (18 tests pass).
+- Contract and local tests: done (19 unit tests + fork tests against the real registry pass).
 - Deployed on Atlantic with registry `maxGasPrice` 2 gwei, A and B enrolled, live preflight done (7/7).
 - Vault funding: requested via Track 1 funding.
 - Boundary evidence against ChallengeSponsor: done (challenge 01 and 02 passed, B control succeeded).

@@ -94,6 +94,25 @@ contract CreditSponsorTest is Test {
         assertEq(d1, d2);
     }
 
+    /// Atlantic runs txs in parallel and serialises those that write the same slot. willPay must
+    /// only write the sender's own Account slots, so two users never block each other.
+    function test_willPayWritesOnlySenderSlots() public {
+        address b = address(0xB);
+        s.enroll(b, true);
+        assertTrue(pay(b)); // b already has debt, so a's writes can't hide behind a fresh slot
+
+        vm.record();
+        assertTrue(pay(a));
+        (, bytes32[] memory writes) = vm.accesses(address(s));
+
+        // Account{debt; dueEpoch,onTimeRepays} lives at keccak(a, slot of `accounts`) and the next slot.
+        bytes32 base = keccak256(abi.encode(a, uint256(7))); // `accounts` is slot 7 (forge inspect CreditSponsor storageLayout)
+        for (uint256 i; i < writes.length; i++) {
+            assertTrue(writes[i] == base || writes[i] == bytes32(uint256(base) + 1), "willPay wrote a shared slot");
+        }
+        assertGt(writes.length, 0);
+    }
+
     function test_vaultExitRoundTrip() public {
         s.fundAndLock{value: 1 ether}();
         vm.prank(c);
