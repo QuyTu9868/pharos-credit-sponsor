@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CreditSponsor - gas credit</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 560px; margin: 40px auto; padding: 0 16px; color: #1c1c1c; background: #fafaf7; }
+  h1 { font-size: 22px; margin-bottom: 4px; }
+  p.sub { color: #666; margin-top: 0; }
+  .card { background: #fff; border: 1px solid #e4e2dc; border-radius: 10px; padding: 16px 20px; margin: 16px 0; }
+  .row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #f0eee8; }
+  .row:last-child { border-bottom: 0; }
+  .k { color: #666; }
+  .bar { height: 10px; background: #eee; border-radius: 5px; overflow: hidden; margin: 10px 0 4px; }
+  .bar > div { height: 100%; background: #2f6f4e; }
+  .bad { color: #b3261e; font-weight: 600; }
+  .ok { color: #2f6f4e; font-weight: 600; }
+  button { font: inherit; padding: 10px 16px; border-radius: 8px; border: 1px solid #1c1c1c; background: #1c1c1c; color: #fff; cursor: pointer; }
+  button:disabled { opacity: .4; cursor: default; }
+  input { font: inherit; padding: 8px; width: 100%; box-sizing: border-box; border: 1px solid #ccc; border-radius: 8px; }
+  #msg { min-height: 1.4em; color: #444; }
+  code { font-size: 12px; word-break: break-all; }
+</style>
+</head>
+<body>
+<h1>Gas credit</h1>
+<p class="sub">Use apps on Pharos without holding gas. CreditSponsor pays the fee up front and books it as your debt; repay on time to grow your limit.</p>
+
+<div class="card">
+  <button id="connect">Connect wallet</button>
+  <div id="who" style="margin-top:8px"></div>
+</div>
+
+<div class="card" id="statusCard" hidden>
+  <div class="row"><span class="k">Enrolled by an app</span><span id="enrolled"></span></div>
+  <div class="row"><span class="k">Credit limit</span><span id="limit"></span></div>
+  <div class="row"><span class="k">Debt</span><span id="debt"></span></div>
+  <div class="bar"><div id="used" style="width:0"></div></div>
+  <div class="row"><span class="k">Available</span><span id="avail"></span></div>
+  <div class="row"><span class="k">Due</span><span id="due"></span></div>
+  <div class="row"><span class="k">On-time repayments</span><span id="score"></span></div>
+</div>
+
+<div class="card" id="repayCard" hidden>
+  <label for="amount" class="k">Repay (PROS). Anyone can repay for this address; overpayment is refunded.</label>
+  <input id="amount" inputmode="decimal" style="margin:8px 0">
+  <button id="repay">Repay</button>
+</div>
+
+<p id="msg" role="status" aria-live="polite"></p>
+<p class="sub">Sponsor <code id="addr"></code> on Pharos Atlantic (chain 688689).</p>
+
+<script type="module">
+import { ethers } from "https://cdn.jsdelivr.net/npm/ethers@6.17.0/dist/ethers.min.js";
+
+const SPONSOR = "0x921C48176ea5c231d36a12c2F9402eb44eE6ABaE";
+const CHAIN = { chainId: "0xa8231", chainName: "Pharos Atlantic Testnet", nativeCurrency: { name: "PROS", symbol: "PROS", decimals: 18 },
+  rpcUrls: ["https://atlantic.dplabs-internal.com"], blockExplorerUrls: ["https://atlantic.pharosscan.xyz"] };
+const ABI = [
+  "function accounts(address) view returns (uint256 debt,uint64 dueEpoch,uint32 onTimeRepays)",
+  "function creditLimit(address) view returns (uint256)",
+  "function availableCredit(address) view returns (uint256)",
+  "function enrolled(address) view returns (bool)",
+  "function isOverdue(address) view returns (bool)",
+  "function epoch() view returns (uint64)",
+  "function repay(address) payable",
+];
+const $ = (id) => document.getElementById(id);
+const fmt = (v) => Number(ethers.formatEther(v)).toFixed(6) + " PROS";
+const say = (t) => ($("msg").textContent = t);
+$("addr").textContent = SPONSOR;
+
+let signer, user;
+
+async function refresh() {
+  const c = new ethers.Contract(SPONSOR, ABI, signer);
+  const [acc, limit, avail, enrolled, overdue, epoch] = await Promise.all([
+    c.accounts(user), c.creditLimit(user), c.availableCredit(user), c.enrolled(user), c.isOverdue(user), c.epoch(),
+  ]);
+  $("enrolled").innerHTML = enrolled ? '<span class="ok">yes</span>' : '<span class="bad">no, ask the app to enroll you</span>';
+  $("limit").textContent = fmt(limit);
+  $("debt").textContent = fmt(acc.debt);
+  $("avail").textContent = fmt(avail);
+  $("used").style.width = limit > 0n ? Math.min(100, Number((acc.debt * 100n) / limit)) + "%" : "0";
+  $("due").innerHTML = acc.debt === 0n ? "nothing owed"
+    : overdue ? `<span class="bad">overdue (epoch ${acc.dueEpoch}, now ${epoch}), sponsorship frozen</span>`
+    : `epoch ${acc.dueEpoch} (now ${epoch})`;
+  $("score").textContent = acc.onTimeRepays;
+  $("amount").value = ethers.formatEther(acc.debt);
+  $("repay").disabled = acc.debt === 0n;
+  $("statusCard").hidden = $("repayCard").hidden = false;
+}
+
+$("connect").onclick = async () => {
+  if (!window.ethereum) return say("No wallet found. Install MetaMask or another EVM wallet.");
+  try {
+    // Prerequisite: be on Pharos Atlantic before reading or signing anything.
+    await window.ethereum.request({ method: "eth_requestAccounts" });
+    try {
+      await window.ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: CHAIN.chainId }] });
+    } catch (e) {
+      if (e.code !== 4902) throw e;
+      await window.ethereum.request({ method: "wallet_addEthereumChain", params: [CHAIN] });
+    }
+    signer = await new ethers.BrowserProvider(window.ethereum).getSigner();
+    user = await signer.getAddress();
+    $("who").innerHTML = `Connected: <code>${user}</code>`;
+    say("");
+    await refresh();
+  } catch (e) { say(e.shortMessage || e.message); }
+};
+
+$("repay").onclick = async () => {
+  let value;
+  try { value = ethers.parseEther($("amount").value.trim()); } catch { return say("Enter an amount in PROS."); }
+  if (value <= 0n) return say("Enter an amount above 0.");
+  $("repay").disabled = true;
+  try {
+    say("Confirm in your wallet...");
+    const tx = await new ethers.Contract(SPONSOR, ABI, signer).repay(user, { value });
+    say("Waiting for confirmation...");
+    await tx.wait();
+    say("Repaid. Tx " + tx.hash);
+    await refresh();
+  } catch (e) { say(e.shortMessage || e.message); $("repay").disabled = false; }
+};
+</script>
+</body>
+</html>

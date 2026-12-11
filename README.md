@@ -22,6 +22,8 @@ Use case: onboarding users with zero balance. They play or transact first, and s
 | `credit-sponsor/src/CreditSponsor.sol` | The `willPay` policy |
 | `credit-sponsor/src/ISponsor.sol` | 8-field `PaymentContext` (matches starter kit v0.20.0) |
 | `credit-sponsor/test/CreditSponsor.t.sol` | Foundry tests, including a fuzz test that debt never exceeds the limit |
+| `credit-sponsor/test/CreditSponsor.fork.t.sol` | Same flow against the real Atlantic SponsorRegistry on a local fork: price cap, ERC-165-probed lock, credit, repay into the vault, withdraw/claim/sweep |
+| `app/index.html` | One-file user page: connect wallet, see limit/debt/due epoch, repay. No build step |
 | `credit-sponsor/script/Deploy.s.sol` | Deploy script, allowlists the challenge ReferenceApp |
 | `credit-sponsor/script/Simulate.s.sol` | Reproducible preflight decisions: `forge script script/Simulate.s.sol --tc Simulate` |
 | `credit-sponsor/evidence/preflight-decisions.json` | Output: 12 cases with inputs, decision, reason, debt before/after |
@@ -32,7 +34,11 @@ Use case: onboarding users with zero balance. They play or transact first, and s
 cd credit-sponsor
 forge install foundry-rs/forge-std --no-git
 forge test
+# against a local fork of Atlantic with the real registry
+forge test --fork-url https://atlantic.dplabs-internal.com
 ```
+
+User page: serve `app/` with any static server (e.g. `npx serve app`) and open it in a browser with an EVM wallet.
 
 Deploy (needs a funded deployer key in your environment, never commit it):
 

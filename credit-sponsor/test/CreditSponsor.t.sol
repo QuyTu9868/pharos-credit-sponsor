@@ -102,7 +102,7 @@ contract CreditSponsorTest is Test {
         s.withdrawVault(1 ether);
         s.claimVault(); // PROS land in the sponsor via receive()
         assertEq(address(s).balance, 1 ether);
-        address payable to = payable(address(0xBEEF));
+        address payable to = payable(makeAddr("treasury"));
         s.sweep(to);
         assertEq(to.balance, 1 ether);
         assertEq(address(s).balance, 0);
