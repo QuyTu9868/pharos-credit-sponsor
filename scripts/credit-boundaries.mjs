@@ -15,6 +15,11 @@ for (const f of [".env", "starter-kit/.env"]) {
   }
 }
 
+const missing = ["PRIVATE_KEY_A", "PRIVATE_KEY_B", "PRIVATE_KEY_DEPLOYER"].filter((k) => !process.env[k]);
+if (missing.length) {
+  console.error(`Missing ${missing.join(", ")}. Copy .env.example to .env and fill in your challenge wallets and the sponsor owner key.`);
+  process.exit(1);
+}
 const BROADCAST = process.argv.includes("--broadcast");
 const RPC = process.env.PHAROS_RPC_URL || "https://atlantic.dplabs-internal.com";
 const SPONSOR = "0x921C48176ea5c231d36a12c2F9402eb44eE6ABaE";

@@ -67,6 +67,14 @@ forge test
 forge test --fork-url https://atlantic.dplabs-internal.com
 ```
 
+On-chain boundary run (needs a funded sponsor vault): copy `.env.example` to `.env`, fill in the keys, then
+
+```bash
+npm ci
+node scripts/credit-boundaries.mjs              # dry run: prints vault and account state
+node scripts/credit-boundaries.mjs --broadcast  # sends real 0x53 txs, writes evidence/credit-boundaries.json
+```
+
 User page: serve `app/` with any static server (e.g. `npx serve app`) and open it in a browser with an EVM wallet.
 
 Deploy (needs a funded deployer key in your environment, never commit it):
