@@ -98,12 +98,12 @@ CreditSponsor on Atlantic: `0x921C48176ea5c231d36a12c2F9402eb44eE6ABaE`. Evidenc
 
 - Contract and local tests: done (19 unit tests + fork tests against the real registry pass).
 - Deployed on Atlantic with registry `maxGasPrice` 2 gwei, A and B enrolled, live preflight done (7/7).
-- Vault funding: requested via Track 1 funding.
+- Vault funded by Pharos (45 PROS). Real sponsored txs done: B control, revert books debt, over limit declined, app repays, credit reopened, 0-PROS wallet served. Vault balance reconciles to the wei.
 - Boundary evidence against ChallengeSponsor: done (challenge 01 and 02 passed, B control succeeded).
 
 ## Known limits and next steps
 
-- **Debt is booked at the worst case.** `willPay` cannot see `gasUsed` or the base fee, so it books `gasLimit × maxFeePerGas`. The registry settles the real fee, so a user's debt is higher than the gas actually burned. Mitigations today: a measured 150k gas cap, and clients signing 1.5 gwei under a 2 gwei registry cap. Next step: an owner `creditBack(user, amount)` computed off-chain from receipts.
+- **Debt is booked at the worst case.** `willPay` cannot see `gasUsed` or the base fee, so it books `gasLimit × maxFeePerGas`. The registry settles the real fee, so a user's debt was 2.4x to 4x the gas actually burned in our on-chain run. Mitigations today: a 150k gas cap, and clients signing 1.5 gwei under a 2 gwei registry cap. Next step: an owner `creditBack(user, amount)` computed off-chain from receipts.
 - **Owner trust.** The owner (or enrollers it appoints) decides who gets credit, advances epochs and can forgive debt. Next step: put the owner behind a multisig, and run `advanceEpoch` from a public keeper.
 - **Bad debt.** A user can walk away from what they owe. The loss is capped by their credit line, and only enrolled wallets get one. Next step: let an app post a bond that backs its users' credit.
 - **Wallet support.** Common wallets cannot sign type `0x53` yet, so sponsored calls go through `scripts/lib/sponsored_tx.js` or an app backend. The user page covers status and repayment, which are normal transactions.

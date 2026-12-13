@@ -25,7 +25,7 @@ const RPC = process.env.PHAROS_RPC_URL || "https://atlantic.dplabs-internal.com"
 const SPONSOR = "0x921C48176ea5c231d36a12c2F9402eb44eE6ABaE";
 const REGISTRY = "0x6971878D08a820dCd2ac83a879752788aDE4F6C5";
 const APP = "0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983";
-const GAS = 150_000n; // the policy's per-tx cap (setPolicy). First charge measured at ~130k incl. willPay
+const GAS = 150_000n; // the policy's per-tx cap (setPolicy). Measured on-chain: 94k first charge, 56k later, incl. willPay
 const MAX_FEE = 1_500_000_000n; // debt books gasLimit * maxFee; must stay >= base fee (1 gwei) and <= registry cap (2 gwei)
 
 const p = new ethers.JsonRpcProvider(RPC, 688689);
