@@ -2,7 +2,6 @@
 pragma solidity ^0.8.24;
 
 import {Script, console} from "forge-std/Script.sol";
-import {Vm} from "forge-std/Vm.sol";
 import {CreditSponsor} from "../src/CreditSponsor.sol";
 import {PaymentContext, Call} from "../src/ISponsor.sol";
 
@@ -27,8 +26,8 @@ contract Simulate is Script {
     address constant C = address(0xC);
     uint64 constant GAS = 100_000;
     uint256 constant FEE = 2 gwei;
-    uint256 constant COST = uint256(GAS) * FEE;
-    string[9] REASONS = ["", "PAUSED", "CALLER_NOT_SENDER", "BAD_SHAPE", "TARGET_NOT_ALLOWED", "GAS_OVER_CAP", "OVERDUE", "OVER_CREDIT_LIMIT", "NOT_ENROLLED"];
+    uint96 constant COST = uint96(GAS * FEE);
+    string[9] REASONS = ["OK", "PAUSED", "CALLER_NOT_SENDER", "BAD_SHAPE", "TARGET_NOT_ALLOWED", "GAS_OVER_CAP", "OVERDUE", "OVER_CREDIT_LIMIT", "NOT_ENROLLED"];
     string out = "[";
     uint256 n;
 
@@ -63,20 +62,14 @@ contract Simulate is Script {
     function check(string memory name, address caller, address sender, address to, uint256 value, uint64 gas) internal {
         Call[] memory calls = new Call[](1);
         calls[0] = Call(to, value, abi.encodeWithSignature("run(uint256)", 1));
-        (uint256 debtBefore,,) = s.accounts(sender);
+        (uint256 debtBefore,,,) = s.accounts(sender);
 
-        vm.recordLogs();
+        PaymentContext memory ctx = PaymentContext(688689, sender, 0, gas, FEE, 0, calls, "");
         vm.prank(caller);
-        bool ok = s.willPay(PaymentContext(688689, sender, 0, gas, FEE, 0, calls, ""));
-        string memory reason = ok ? "OK" : "UNKNOWN";
-        Vm.Log[] memory logs = vm.getRecordedLogs();
-        for (uint256 i; i < logs.length; i++) {
-            if (logs[i].topics[0] == keccak256("Rejected(address,uint8)")) {
-                uint8 r = abi.decode(logs[i].data, (uint8));
-                if (r < 9) reason = REASONS[r];
-            }
-        }
-        (uint256 debtAfter,,) = s.accounts(sender);
+        string memory reason = REASONS[uint8(s.decide(ctx))];
+        vm.prank(caller);
+        bool ok = s.willPay(ctx);
+        (uint256 debtAfter,,,) = s.accounts(sender);
 
         console.log(ok ? "ACCEPT" : "REJECT", reason, name);
         out = string.concat(out, n++ == 0 ? "\n" : ",\n", _inputs(name, caller, sender, to, value, gas));
