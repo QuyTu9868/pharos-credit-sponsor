@@ -232,8 +232,12 @@ contract CreditSponsor is ISponsor {
     function creditBack(address user, uint256 amount) external onlyOwner {
         Account storage a = accounts[user];
         if (amount > a.debt) amount = a.debt;
+        bool late = isOverdue(user);
         a.debt -= uint96(amount);
-        if (a.debt == 0) a.dueEpoch = 0;
+        if (a.debt == 0) {
+            a.dueEpoch = 0;
+            if (late) (a.onTimeRepays, a.onTimePaid) = (0, 0); // same rule as a late repay
+        }
         emit CreditedBack(user, amount, a.debt);
     }
 

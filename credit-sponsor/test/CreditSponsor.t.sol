@@ -333,6 +333,21 @@ contract CreditSponsorTest is Test {
         assertEq(s.creditLimit(a), 3 * COST); // not a repayment
     }
 
+    function test_creditBackCannotLaunderLateDebt() public {
+        vm.deal(a, 1 ether);
+        for (uint256 i; i < 3; i++) assertTrue(pay(a));
+        vm.prank(a);
+        s.repay{value: 3 * COST}(a);
+        assertEq(s.creditLimit(a), 4 * COST);
+        assertTrue(pay(a));
+        s.advanceEpoch();
+        s.advanceEpoch();
+        vm.prank(a);
+        s.repay{value: COST - 1}(a); // late, and leaves 1 wei so the record is not reset yet
+        s.creditBack(a, 1);
+        assertEq(s.creditLimit(a), 3 * COST); // the late cycle still restarts the record
+    }
+
     function test_twoStepOwnership() public {
         s.transferOwnership(c);
         assertEq(s.owner(), address(this)); // nothing changes until c accepts
@@ -350,6 +365,9 @@ contract CreditSponsorTest is Test {
         RewardGame game = new RewardGame{value: 1 ether}(s);
         s.setTarget(address(game), true);
         address player = makeAddr("player"); // owns nothing
+        vm.prank(player);
+        vm.expectRevert("not enrolled");
+        game.play();
         s.enroll(player, true);
         vm.startPrank(player);
         assertTrue(s.willPay(ctx(player, address(game), 0, GAS)));

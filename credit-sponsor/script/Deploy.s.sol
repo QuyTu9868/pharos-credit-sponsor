@@ -10,9 +10,9 @@ contract Deploy is Script {
     address constant REFERENCE_APP = 0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983;
 
     function run() external {
-        uint96 unit = 150_000 * 1.5 gwei; // what one tx books: gas cap * the maxFee clients sign
+        uint96 unit = 200_000 * 1.5 gwei; // what one tx books: gas cap * the maxFee clients sign
         vm.startBroadcast();
-        CreditSponsor s = new CreditSponsor(REGISTRY, 150_000, 5 * unit, unit, 15 * unit, 1);
+        CreditSponsor s = new CreditSponsor(REGISTRY, 200_000, 5 * unit, unit, 15 * unit, 1);
         s.setTarget(REFERENCE_APP, true);
         s.setRegistryMaxGasPrice(2 gwei); // before locking: the cap sets the water level
         s.enroll(0x5ef514219D6738e34D7148A083Da88DaaBeFfe28, true); // challenge wallet A

@@ -16,6 +16,7 @@ contract RewardGame {
     }
 
     function play() external {
+        require(sponsor.enrolled(msg.sender), "not enrolled"); // or throwaway wallets drain the pot
         require(++plays[msg.sender] <= MAX_PLAYS, "no plays left");
         (uint96 debt,,,) = sponsor.accounts(msg.sender);
         uint256 due = debt < REWARD ? debt : REWARD; // exact amount, so nothing is refunded here
