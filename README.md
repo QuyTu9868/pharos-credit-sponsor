@@ -68,7 +68,8 @@ When to prefer a plain daily quota: your app earns nothing per user, so nobody w
 | `credit-sponsor/src/examples/RewardGame.sol` | Example app that repays its players' gas debt from their rewards |
 | `credit-sponsor/test/CreditSponsor.t.sol` | Foundry tests: boundaries, griefing and farming regressions, two fuzz tests |
 | `credit-sponsor/test/CreditSponsor.fork.t.sol` | Same flow against the real Atlantic SponsorRegistry on a local fork: price cap, ERC-165-probed lock, credit, repay into the vault, exit, and the v1 to v2 vault move |
-| `app/index.html` | One-file user page: connect wallet, see limit/debt/due epoch, repay. No build step |
+| `app/index.html` | Demo page: play with 0 PROS, try the decline rules live, look up and repay any account |
+| `api/start.mjs` | The demo's backend: activates and enrolls one fresh wallet with an enroller-only key |
 | `credit-sponsor/script/Deploy.s.sol` | Deploy script, allowlists the challenge ReferenceApp |
 | `credit-sponsor/script/Simulate.s.sol` | Reproducible preflight decisions: `forge script script/Simulate.s.sol --tc Simulate` |
 | `credit-sponsor/evidence/preflight-decisions.json` | Output: 12 cases with inputs, decision, reason, debt before/after |
@@ -94,7 +95,7 @@ node scripts/credit-boundaries.mjs --broadcast  # sends real 0x53 txs, writes ev
 
 Recheck the published evidence against the chain, no keys needed: `npm ci && node scripts/verify-evidence.mjs`.
 
-User page: serve `app/` with any static server (e.g. `npx serve app`) and open it in a browser with an EVM wallet.
+Demo page: `npm ci && node scripts/dev.mjs`, then open http://localhost:5173. It onboards a fresh browser wallet, sends a real `0x53` tx with 0 PROS, and lets you test the live decline rules. The "Play" button needs `PRIVATE_KEY_ENROLLER` in `.env`: a wallet the owner allowed with `setEnroller`, which can enroll users and nothing else.
 
 Deploy (needs a funded deployer key in your environment, never commit it):
 

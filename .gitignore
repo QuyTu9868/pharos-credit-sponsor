@@ -5,3 +5,5 @@ node_modules/
 broadcast/
 starter-kit/
 credit-sponsor/lib/
+app/sponsored_tx.js
+.vercel

@@ -1,0 +1,5 @@
+{
+  "buildCommand": "cp scripts/lib/sponsored_tx.js app/sponsored_tx.js",
+  "outputDirectory": "app",
+  "functions": { "api/start.mjs": { "maxDuration": 60 } }
+}
