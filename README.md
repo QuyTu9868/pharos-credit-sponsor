@@ -1,5 +1,7 @@
 # CreditSponsor: use now, pay gas later
 
+**Try it: https://gaslater.vercel.app.** Press "Play with 0 PROS". A wallet made in your browser plays a game on Atlantic with nothing in it, and the game repays the gas debt from the reward in the same transaction. It takes about 15 seconds and needs no wallet app.
+
 A Track 1 sponsor policy for Pharos native sponsored transactions (`0x53`) on Atlantic testnet (chain 688689).
 
 Most sponsor policies give each wallet a quota that resets every period. CreditSponsor turns sponsored gas into a credit line instead:

@@ -11,6 +11,8 @@ Network: Pharos Atlantic testnet, chain 688689. Look up any hash at https://atla
 | ChallengeSponsor (organizer) | `0xfa219F1493D5ee63cEbC266327E40F0A299D431B` |
 | Wallet A / B / C | `0x5ef514219D6738e34D7148A083Da88DaaBeFfe28` / `0x2080a9DFD57c2b4352b5C14D4a724D019E5931EF` / `0x3245727C25D878f3d98Fa9a693c2C0F98884f803` |
 
+**See it happen live:** https://gaslater.vercel.app sends real `0x53` txs from a fresh 0-PROS wallet. One run: `0x6a9927a4dfc3efdb346e3414347744a92b4e20851e5bb3fc62556da06f084245`.
+
 **Recheck everything below without keys:** `npm ci && node scripts/verify-evidence.mjs`. It reads each tx from the chain and compares type, payer, status, fee, booked debt and the vault balance with `evidence/credit-boundaries.json`.
 
 | Requirement | Evidence |
