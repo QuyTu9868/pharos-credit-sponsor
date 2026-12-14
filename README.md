@@ -8,9 +8,10 @@ Most sponsor policies give each wallet a quota that resets every period. CreditS
 - Only wallets an app has enrolled (after signup, a captcha, etc.) get credit. A fresh throwaway wallet has a limit of 0, so spinning up many wallets drains nothing.
 - Each wallet has a credit limit. A request that would cross it is declined.
 - Debt has a due date counted in epochs. The owner (or a keeper) calls `advanceEpoch()`, for example daily. An overdue wallet is frozen until it repays.
-- The owner can exit the vault: `withdrawVault(amount)` (full locked balance), then `claimVault()` after the registry delay, then `sweep(to)`. Locked PROS are never stranded.
+- The owner can exit the vault: `withdrawVault()`, then `claimVault()` after the registry delay, then `sweep(to)`. Locked PROS are never stranded.
 - Anyone can repay for a user, for example a game paying from the player's rewards. Overpayment is refunded.
-- Repaying the full debt on time raises the limit (up to a cap). Repaying late resets it.
+- Trust is paid for: the limit rises one step for every full credit line repaid on time (up to a cap), so booking and repaying dust earns nothing. Repaying late resets it.
+- `creditBack` lets the owner return the gap between the booked worst case and the real fee, so a user can end up owing exactly the gas they used.
 - Repayments are locked straight back into the SponsorRegistry vault, so the pool refills itself.
 
 Use case: onboarding users with zero balance. They play or transact first, and settle gas once they earn or get funded.
@@ -30,19 +31,33 @@ sequenceDiagram
     S-->>S: checks: caller, target, value, gas cap, enrolled, not overdue, debt + gasLimit*maxFee <= limit
     S-->>N: true (debt booked) or false (declined)
     N->>R: settle gasUsed * effectiveGasPrice from the vault
-    App->>S: repay(user) with PROS (or the user repays)
+    App->>S: repay(user) with PROS, even inside the same tx (or the user repays)
     S->>R: lockFor(sponsor): repayment refills the vault
 ```
 
-`willPay` reads only signed fields and its own storage, and writes only the sender's `accounts` slots (checked by `test_willPayWritesOnlySenderSlots`), so sponsored txs from different users never serialise on the payer.
+`willPay` reads only signed fields and its own storage, and writes only the sender's single `accounts` slot (checked by `test_willPayWritesOnlySenderSlots`), so sponsored txs from different users never serialise on the payer.
 
 ## Use it for your own app
 
-1. Deploy `CreditSponsor(registry, maxGasLimit, baseLimit, limitStep, maxLimit, termEpochs)` and `setTarget(yourContract, true)`.
-2. `setRegistryMaxGasPrice(cap)`, then `fundAndLock()` above the water level (blocks' max tx count × per-tx gas limit × cap; about 40 PROS at 2 gwei on Atlantic).
-3. After signup or a captcha, call `enroll(user, true)`, or give your backend `setEnroller(backend, true)`.
-4. Users send `0x53` txs naming the sponsor as payer (see `scripts/lib/sponsored_tx.js`). Read `availableCredit(user)` to show what is left.
-5. Run a keeper that calls `advanceEpoch()` once per billing period, and repay for users from your app's revenue with `repay(user)`. To shut down: `withdrawVault`, wait 256 blocks, `claimVault`, `sweep`.
+[`RewardGame.sol`](credit-sponsor/src/examples/RewardGame.sol) is a complete integration in about 25 lines: each play earns a reward, and the game repays the player's gas debt out of it in the same transaction. On Atlantic a wallet holding 0 PROS played it, ended with no debt, and kept the rest of the reward.
+
+1. Deploy `CreditSponsor` (see [Deploy.s.sol](credit-sponsor/script/Deploy.s.sol)) with the parameters below and call `setTarget(yourContract, true)`. The Atlantic registry is `0x6971878D08a820dCd2ac83a879752788aDE4F6C5`.
+2. `setRegistryMaxGasPrice(cap)`, then `fundAndLock()` above the water level: about 20 PROS per gwei of cap on Atlantic, so 40 PROS at 2 gwei. For this challenge Pharos funded Track 1 vaults on request.
+3. After signup or a captcha, call `enroll(user, true)`, or give your backend `setEnroller(backend, true)`. A wallet that has never been used also needs one ordinary activation transaction first (nonce > 0). `scripts/credit-boundaries.mjs` shows how to do it and leave the wallet at 0 PROS.
+4. Send `0x53` txs naming the sponsor as payer (`scripts/lib/sponsored_tx.js`). Preview with `decide(ctx)` from the user's address: it returns the decline reason. Sign `maxFeePerGas` yourself (1.5 gwei here). `eth_gasPrice` returns 10 gwei, which is over the registry cap.
+5. Run a keeper that calls `advanceEpoch()` once per billing period. Don't advance it during a vault exit.
+
+| Parameter | How to choose it | Deployed value |
+| --- | --- | --- |
+| `maxGasLimit` | Gas of `willPay` + your call + any inline `repay`, plus a margin. All of it counts toward the tx's `gasLimit` | 200,000 |
+| `baseLimit` | Calls a new user gets before repaying × `maxGasLimit` × the fee you sign | 5 calls = 0.0015 PROS |
+| `limitStep` | Growth per full line repaid on time | 1 call = 0.0003 PROS |
+| `maxLimit` | The most you accept to lose on one enrolled user | 15 calls = 0.0045 PROS |
+| `termEpochs` | Epochs from the first unpaid charge to the due date | 1 |
+
+Calling `repay` from a contract: it reverts only on zero value. Overpayment is refunded to the caller, so pay the exact debt or implement `receive()`; an unreturnable refund stays in the sponsor until the owner sweeps it.
+
+When to prefer a plain daily quota: your app earns nothing per user, so nobody would ever repay.
 
 ## Layout
 
@@ -50,8 +65,9 @@ sequenceDiagram
 | --- | --- |
 | `credit-sponsor/src/CreditSponsor.sol` | The `willPay` policy |
 | `credit-sponsor/src/ISponsor.sol` | 8-field `PaymentContext` (matches starter kit v0.20.0) |
-| `credit-sponsor/test/CreditSponsor.t.sol` | Foundry tests, including a fuzz test that debt never exceeds the limit |
-| `credit-sponsor/test/CreditSponsor.fork.t.sol` | Same flow against the real Atlantic SponsorRegistry on a local fork: price cap, ERC-165-probed lock, credit, repay into the vault, withdraw/claim/sweep |
+| `credit-sponsor/src/examples/RewardGame.sol` | Example app that repays its players' gas debt from their rewards |
+| `credit-sponsor/test/CreditSponsor.t.sol` | Foundry tests: boundaries, griefing and farming regressions, two fuzz tests |
+| `credit-sponsor/test/CreditSponsor.fork.t.sol` | Same flow against the real Atlantic SponsorRegistry on a local fork: price cap, ERC-165-probed lock, credit, repay into the vault, exit, and the v1 to v2 vault move |
 | `app/index.html` | One-file user page: connect wallet, see limit/debt/due epoch, repay. No build step |
 | `credit-sponsor/script/Deploy.s.sol` | Deploy script, allowlists the challenge ReferenceApp |
 | `credit-sponsor/script/Simulate.s.sol` | Reproducible preflight decisions: `forge script script/Simulate.s.sol --tc Simulate` |
@@ -71,9 +87,12 @@ On-chain boundary run (needs a funded sponsor vault): copy `.env.example` to `.e
 
 ```bash
 npm ci
+cd credit-sponsor && forge build && cd ..        # the runner deploys RewardGame from the build output
 node scripts/credit-boundaries.mjs              # dry run: prints vault and account state
 node scripts/credit-boundaries.mjs --broadcast  # sends real 0x53 txs, writes evidence/credit-boundaries.json
 ```
+
+Recheck the published evidence against the chain, no keys needed: `npm ci && node scripts/verify-evidence.mjs`.
 
 User page: serve `app/` with any static server (e.g. `npx serve app`) and open it in a browser with an EVM wallet.
 
@@ -83,31 +102,25 @@ Deploy (needs a funded deployer key in your environment, never commit it):
 forge script script/Deploy.s.sol --rpc-url https://atlantic.dplabs-internal.com --private-key $PRIVATE_KEY_DEPLOYER --broadcast
 ```
 
-After deploy, the owner calls `setRegistryMaxGasPrice(2 gwei)` and `fundAndLock()` with enough PROS to clear the registry water level.
+The script also allowlists the ReferenceApp, sets the registry gas-price cap to 2 gwei and enrolls the challenge wallets A and B. The owner then calls `fundAndLock()`.
 
 ## Deployed
 
-CreditSponsor on Atlantic: `0x921C48176ea5c231d36a12c2F9402eb44eE6ABaE`. Evidence and tx hashes: [SUBMISSION_PROOF.md](SUBMISSION_PROOF.md).
+CreditSponsor on Atlantic: `0x3492C55C33994A2303295374eB4D0EBE09B64833`, source verified on [Sourcify](https://repo.sourcify.dev/688689/0x3492C55C33994A2303295374eB4D0EBE09B64833) (exact match). Evidence and tx hashes: [SUBMISSION_PROOF.md](SUBMISSION_PROOF.md).
 
 | Script | What |
 | --- | --- |
-| `scripts/onchain-preflight.mjs` | Read-only `eth_call` of `willPay` on Atlantic for 7 boundary cases |
-| `scripts/credit-boundaries.mjs` | Real sponsored txs: B control, revert books debt, over limit, repay, reopen. Needs a funded vault |
-
-## Status
-
-- Contract and local tests: done (19 unit tests + fork tests against the real registry pass).
-- Deployed on Atlantic with registry `maxGasPrice` 2 gwei, A and B enrolled, live preflight done (7/7).
-- Vault funded by Pharos (45 PROS). Real sponsored txs done: B control, revert books debt, over limit declined, app repays, credit reopened, 0-PROS wallet served. Vault balance reconciles to the wei.
-- Boundary evidence against ChallengeSponsor: done (challenge 01 and 02 passed, B control succeeded).
+| `scripts/onchain-preflight.mjs` | Read-only `eth_call` of `willPay` and `decide` on Atlantic for 7 boundary cases |
+| `scripts/verify-evidence.mjs` | Rechecks every tx and the vault balance in the evidence file. No keys |
+| `scripts/credit-boundaries.mjs` | The real run: credit, decline, growth, overdue, 0-PROS player. Needs a funded vault |
 
 ## Known limits and next steps
 
-- **Debt is booked at the worst case.** `willPay` cannot see `gasUsed` or the base fee, so it books `gasLimit × maxFeePerGas`. The registry settles the real fee, so a user's debt was 2.4x to 4x the gas actually burned in our on-chain run. Mitigations today: a 150k gas cap, and clients signing 1.5 gwei under a 2 gwei registry cap. Next step: an owner `creditBack(user, amount)` computed off-chain from receipts.
-- **Owner trust.** The owner (or enrollers it appoints) decides who gets credit, advances epochs and can forgive debt. Next step: put the owner behind a multisig, and run `advanceEpoch` from a public keeper.
+- **Debt is booked at the worst case.** `willPay` cannot see `gasUsed` or the base fee, so it books `gasLimit × maxFeePerGas`, several times the real fee. `creditBack` returns the gap, but the owner has to call it, with numbers read from receipts. Next step: a keeper that credits back every sponsored tx.
+- **Owner trust.** The owner (or enrollers it appoints) decides who gets credit, advances epochs, can forgive debt and can exit the vault. Ownership transfer is two-step. Next step: move it to a multisig, and run `advanceEpoch` from a public keeper.
 - **Bad debt.** A user can walk away from what they owe. The loss is capped by their credit line, and only enrolled wallets get one. Next step: let an app post a bond that backs its users' credit.
 - **Wallet support.** Common wallets cannot sign type `0x53` yet, so sponsored calls go through `scripts/lib/sponsored_tx.js` or an app backend. The user page covers status and repayment, which are normal transactions.
-- **Explorer verification.** Pharosscan's `/verify_contract/verify` endpoint failed with a CORS error during the challenge. The exact compiler input and constructor arguments are in `credit-sponsor/evidence/`.
+- **Refunds that cannot be delivered** stay in the sponsor contract. The owner should return them before calling `fundAndLock`, which locks everything the contract holds.
 
 ## AI use
 
@@ -115,4 +128,4 @@ Code was written with an AI assistant (Claude) under the author's direction. Des
 
 ## License
 
-MIT
+MIT, see [LICENSE](LICENSE). `scripts/lib/sponsored_tx.js` is vendored from the Pharos starter kit under Apache-2.0.

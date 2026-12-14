@@ -39,7 +39,7 @@
   <div class="bar"><div id="used" style="width:0"></div></div>
   <div class="row"><span class="k">Available</span><span id="avail"></span></div>
   <div class="row"><span class="k">Due</span><span id="due"></span></div>
-  <div class="row"><span class="k">On-time repayments</span><span id="score"></span></div>
+  <div class="row"><span class="k">Limit increases earned</span><span id="score"></span></div>
 </div>
 
 <div class="card" id="repayCard" hidden>
@@ -54,11 +54,11 @@
 <script type="module">
 import { ethers } from "https://cdn.jsdelivr.net/npm/ethers@6.17.0/dist/ethers.min.js";
 
-const SPONSOR = "0x921C48176ea5c231d36a12c2F9402eb44eE6ABaE";
+const SPONSOR = "0x3492C55C33994A2303295374eB4D0EBE09B64833";
 const CHAIN = { chainId: "0xa8231", chainName: "Pharos Atlantic Testnet", nativeCurrency: { name: "PROS", symbol: "PROS", decimals: 18 },
   rpcUrls: ["https://atlantic.dplabs-internal.com"], blockExplorerUrls: ["https://atlantic.pharosscan.xyz"] };
 const ABI = [
-  "function accounts(address) view returns (uint256 debt,uint64 dueEpoch,uint32 onTimeRepays)",
+  "function accounts(address) view returns (uint96 debt,uint32 dueEpoch,uint32 onTimeRepays,uint96 onTimePaid)",
   "function creditLimit(address) view returns (uint256)",
   "function availableCredit(address) view returns (uint256)",
   "function enrolled(address) view returns (bool)",

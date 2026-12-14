@@ -1,292 +1,498 @@
 {
-  "sponsor": "0x921C48176ea5c231d36a12c2F9402eb44eE6ABaE",
+  "sponsor": "0x3492C55C33994A2303295374eB4D0EBE09B64833",
   "before": {
-    "block": 34534415,
-    "vaultLocked": "45000000000000000000",
-    "vaultMaxGasPrice": "2000000000",
+    "block": 34634681,
+    "vaultLocked": "45001484975000000000",
+    "registryMaxGasPrice": "2000000000",
+    "epoch": "0",
     "A": {
       "debt": "0",
-      "limit": "1200000000000000",
-      "onTimeRepays": 0,
-      "balance": "19921651000000000"
+      "limit": "1500000000000000",
+      "balance": "20270923000000000"
     },
     "B": {
       "debt": "0",
-      "limit": "1200000000000000",
-      "onTimeRepays": 0,
+      "limit": "1500000000000000",
       "balance": "19979000000000000"
-    },
-    "zeroWallet": {
-      "address": "0x33Ac7163D25c7DaC95fc0ceE5858525cb22A796E",
-      "debt": "0",
-      "limit": "0",
-      "onTimeRepays": 0,
-      "balance": "0"
     }
   },
   "steps": [
     {
       "step": "B control: run(1)",
+      "kind": "0x53",
       "sender": "0x2080a9DFD57c2b4352b5C14D4a724D019E5931EF",
-      "txHash": "0xd224f2e35ec3ad549adf594c2b6b5c468a7607a54a603bc076046bbc20ec7966",
-      "blockBefore": 34534415,
-      "blockIncluded": 34534417,
+      "txHash": "0x11896fd55247e93159fdb5b7e21de42f35c1e1410e7ff3114b4bfe2e92186da5",
+      "block": 34634687,
+      "decision": "OK",
       "status": 1,
-      "gasUsed": "93773",
-      "effectiveGasPrice": "1000000000",
-      "debtBefore": "0",
-      "debtAfter": "225000000000000",
-      "debtDelta": "225000000000000",
-      "senderBalanceDelta": "0",
-      "actualFee": "93773000000000"
-    },
-    {
-      "step": "A revert: run(0) still books debt",
-      "sender": "0x5ef514219D6738e34D7148A083Da88DaaBeFfe28",
-      "txHash": "0x59e5ebafd34b67017ce54a429c126e2196d403e0f4b6a325b2835d47fa771510",
-      "blockBefore": 34534427,
-      "blockIncluded": 34534428,
-      "status": 0,
-      "gasUsed": "93740",
-      "effectiveGasPrice": "1000000000",
-      "debtBefore": "0",
-      "debtAfter": "225000000000000",
-      "debtDelta": "225000000000000",
-      "senderBalanceDelta": "0",
-      "actualFee": "93740000000000"
-    },
-    {
-      "step": "A fill 1",
-      "sender": "0x5ef514219D6738e34D7148A083Da88DaaBeFfe28",
-      "txHash": "0x4ce6c9af96144088846823dd18ef2c3ac73cc0834677314fd31bc0330108204a",
-      "blockBefore": 34534435,
-      "blockIncluded": 34534437,
-      "status": 1,
-      "gasUsed": "56333",
-      "effectiveGasPrice": "1000000000",
-      "debtBefore": "225000000000000",
-      "debtAfter": "450000000000000",
-      "debtDelta": "225000000000000",
-      "senderBalanceDelta": "0",
-      "actualFee": "56333000000000"
-    },
-    {
-      "step": "A fill 2",
-      "sender": "0x5ef514219D6738e34D7148A083Da88DaaBeFfe28",
-      "txHash": "0xddf12cbb554ce193c4c5772ad010215fb0820c07aa934537e3be4e4bd53352d2",
-      "blockBefore": 34534444,
-      "blockIncluded": 34534447,
-      "status": 1,
-      "gasUsed": "56333",
-      "effectiveGasPrice": "1000000000",
-      "debtBefore": "450000000000000",
-      "debtAfter": "675000000000000",
-      "debtDelta": "225000000000000",
-      "senderBalanceDelta": "0",
-      "actualFee": "56333000000000"
-    },
-    {
-      "step": "A fill 3",
-      "sender": "0x5ef514219D6738e34D7148A083Da88DaaBeFfe28",
-      "txHash": "0x5414f82ce04406e67bd9830ab70b4de25ddd15a19ecf6c29961f6bef05dd364e",
-      "blockBefore": 34534452,
-      "blockIncluded": 34534454,
-      "status": 1,
-      "gasUsed": "56333",
-      "effectiveGasPrice": "1000000000",
-      "debtBefore": "675000000000000",
-      "debtAfter": "900000000000000",
-      "debtDelta": "225000000000000",
-      "senderBalanceDelta": "0",
-      "actualFee": "56333000000000"
-    },
-    {
-      "step": "A fill 4",
-      "sender": "0x5ef514219D6738e34D7148A083Da88DaaBeFfe28",
-      "txHash": "0x3d8422b98cf9dd87f2da85ac4a4a460251ebf1c93a5d8bfa7d9877b47064b604",
-      "blockBefore": 34534460,
-      "blockIncluded": 34534463,
-      "status": 1,
-      "gasUsed": "56333",
-      "effectiveGasPrice": "1000000000",
-      "debtBefore": "900000000000000",
-      "debtAfter": "1125000000000000",
-      "debtDelta": "225000000000000",
-      "senderBalanceDelta": "0",
-      "actualFee": "56333000000000"
-    },
-    {
-      "step": "A over credit limit: declined",
-      "sender": "0x5ef514219D6738e34D7148A083Da88DaaBeFfe28",
-      "txHash": "0x68041c6dce919e382427ca9f7dee61799576e94e1083781f052c017e61f7e65b",
-      "blockBefore": 34534473,
-      "blockIncluded": 34534474,
-      "status": 0,
-      "gasUsed": "50728",
-      "effectiveGasPrice": "1000000000",
-      "debtBefore": "1125000000000000",
-      "debtAfter": "1125000000000000",
-      "debtDelta": "0",
-      "senderBalanceDelta": "-50728000000000",
-      "actualFee": "50728000000000"
-    },
-    {
-      "step": "App repays A's full debt on time (third party, normal tx)",
-      "payer": "0x54777e9731f9e394b37D68C51A2DF59daE64e1cf",
-      "txHash": "0x66bdfa8452774667a5c82a8a1726dcbbc24e2f0bcccd80a1cba47372c41e1385",
-      "blockIncluded": 34534483,
-      "status": 1,
-      "repaid": "1125000000000000",
-      "aBalanceDelta": "0",
-      "after": {
+      "gasUsed": "67824",
+      "fee": "67824000000000",
+      "booked": "300000000000000",
+      "repaid": "0",
+      "paidBy": "sponsor",
+      "before": {
         "debt": "0",
-        "limit": "1600000000000000",
-        "onTimeRepays": 1,
-        "balance": "19870923000000000"
+        "limit": "1500000000000000",
+        "balance": "19979000000000000"
+      },
+      "after": {
+        "debt": "300000000000000",
+        "limit": "1500000000000000",
+        "balance": "19979000000000000"
       }
     },
     {
-      "step": "A after repay: credit reopened and limit grown",
+      "step": "Owner credits B back: booked minus the real fee from the receipt",
+      "kind": "normal",
+      "sender": "0x54777e9731f9e394b37D68C51A2DF59daE64e1cf",
+      "txHash": "0x48691d9bc88170b6681e077dd82482554f17017f0cfd090a3cd5bf784b11a413",
+      "block": 34634696,
+      "status": 1,
+      "repaid": "0",
+      "creditedBack": "232176000000000",
+      "user": "0x2080a9DFD57c2b4352b5C14D4a724D019E5931EF",
+      "before": {
+        "debt": "300000000000000",
+        "limit": "1500000000000000",
+        "balance": "19979000000000000"
+      },
+      "after": {
+        "debt": "67824000000000",
+        "limit": "1500000000000000",
+        "balance": "19979000000000000"
+      }
+    },
+    {
+      "step": "App repays B's remaining debt, exactly the real fee",
+      "kind": "normal",
+      "sender": "0x54777e9731f9e394b37D68C51A2DF59daE64e1cf",
+      "txHash": "0xe982a8aae3de8e4eabb6b185c47db0234f8aa36a925a68131e877b59b7264cb0",
+      "block": 34634705,
+      "status": 1,
+      "repaid": "67824000000000",
+      "creditedBack": "0",
+      "user": "0x2080a9DFD57c2b4352b5C14D4a724D019E5931EF",
+      "before": {
+        "debt": "67824000000000",
+        "limit": "1500000000000000",
+        "balance": "19979000000000000"
+      },
+      "after": {
+        "debt": "0",
+        "limit": "1500000000000000",
+        "balance": "19979000000000000"
+      }
+    },
+    {
+      "step": "A app revert: run(0) still books debt",
+      "kind": "0x53",
       "sender": "0x5ef514219D6738e34D7148A083Da88DaaBeFfe28",
-      "txHash": "0xc33cb7b61e9e211e31d3461a216ff8d561620a96109cfb8c1fb2118ef4d1be3b",
-      "blockBefore": 34534490,
-      "blockIncluded": 34534492,
+      "txHash": "0x87e124915372cccc45c5c7d8c5f9b7e60a8456f9b1aea2a06f971acdfe82a78d",
+      "block": 34634712,
+      "decision": "OK",
+      "status": 0,
+      "gasUsed": "67791",
+      "fee": "67791000000000",
+      "booked": "300000000000000",
+      "repaid": "0",
+      "paidBy": "sponsor",
+      "before": {
+        "debt": "0",
+        "limit": "1500000000000000",
+        "balance": "20270923000000000"
+      },
+      "after": {
+        "debt": "300000000000000",
+        "limit": "1500000000000000",
+        "balance": "20270923000000000"
+      }
+    },
+    {
+      "step": "A uses credit: run(1)",
+      "kind": "0x53",
+      "sender": "0x5ef514219D6738e34D7148A083Da88DaaBeFfe28",
+      "txHash": "0x550c57d443dfaa5135b0d04e72bfb3bfa9019b6f2be26d2bece537689807b951",
+      "block": 34634723,
+      "decision": "OK",
       "status": 1,
-      "gasUsed": "76673",
-      "effectiveGasPrice": "1000000000",
-      "debtBefore": "0",
-      "debtAfter": "225000000000000",
-      "debtDelta": "225000000000000",
-      "senderBalanceDelta": "0",
-      "actualFee": "76673000000000"
+      "gasUsed": "50233",
+      "fee": "50233000000000",
+      "booked": "300000000000000",
+      "repaid": "0",
+      "paidBy": "sponsor",
+      "before": {
+        "debt": "300000000000000",
+        "limit": "1500000000000000",
+        "balance": "20270923000000000"
+      },
+      "after": {
+        "debt": "600000000000000",
+        "limit": "1500000000000000",
+        "balance": "20270923000000000"
+      }
     },
     {
-      "step": "Activate zero wallet (one normal tx, balance drained to 0)",
-      "fundTx": "0xc035d5bc0d1a477893c2c998c6cf0cefc8e8c0d20ab6e2d52d893dcd05032bb5",
-      "activationTx": "0xab9b8c51636ff6066bdd7b3e21fdd293a091b3159c0923841e8bd2aa0540e63d",
-      "balanceAfter": "0"
-    },
-    {
-      "step": "App enrolls zero wallet",
-      "txHash": "0xc2cb5b31a9788c8cb60186ae84decf23c69ca23992d23a2430c358b7932623ec"
-    },
-    {
-      "step": "0-PROS wallet calls the app gas-free",
-      "sender": "0x33Ac7163D25c7DaC95fc0ceE5858525cb22A796E",
-      "txHash": "0xc5c1e31f34e2fb9bc5037ce196f72a8b6cb0c9a6cbc4574600909b1db4e97e03",
-      "blockBefore": 34534523,
-      "blockIncluded": 34534525,
+      "step": "A uses credit: run(1)",
+      "kind": "0x53",
+      "sender": "0x5ef514219D6738e34D7148A083Da88DaaBeFfe28",
+      "txHash": "0xdb32e413f6e562e3274a9e3fd5904d11af80b78224e4bea0bfb4535ddce82db2",
+      "block": 34634732,
+      "decision": "OK",
       "status": 1,
-      "gasUsed": "93773",
-      "effectiveGasPrice": "1000000000",
-      "debtBefore": "0",
-      "debtAfter": "225000000000000",
-      "debtDelta": "225000000000000",
-      "senderBalanceDelta": "0",
-      "actualFee": "93773000000000"
+      "gasUsed": "50233",
+      "fee": "50233000000000",
+      "booked": "300000000000000",
+      "repaid": "0",
+      "paidBy": "sponsor",
+      "before": {
+        "debt": "600000000000000",
+        "limit": "1500000000000000",
+        "balance": "20270923000000000"
+      },
+      "after": {
+        "debt": "900000000000000",
+        "limit": "1500000000000000",
+        "balance": "20270923000000000"
+      }
+    },
+    {
+      "step": "A uses credit: run(1)",
+      "kind": "0x53",
+      "sender": "0x5ef514219D6738e34D7148A083Da88DaaBeFfe28",
+      "txHash": "0x7956b5ea117c57b7fd758f323a667fa4ddc38718063cbbf64501ba4959584223",
+      "block": 34634747,
+      "decision": "OK",
+      "status": 1,
+      "gasUsed": "50233",
+      "fee": "50233000000000",
+      "booked": "300000000000000",
+      "repaid": "0",
+      "paidBy": "sponsor",
+      "before": {
+        "debt": "900000000000000",
+        "limit": "1500000000000000",
+        "balance": "20270923000000000"
+      },
+      "after": {
+        "debt": "1200000000000000",
+        "limit": "1500000000000000",
+        "balance": "20270923000000000"
+      }
+    },
+    {
+      "step": "A uses credit: run(1)",
+      "kind": "0x53",
+      "sender": "0x5ef514219D6738e34D7148A083Da88DaaBeFfe28",
+      "txHash": "0xad16ef1a57fb6826d0b8bb034ba463453948442102bdd61c03f3876bf3b1b5aa",
+      "block": 34634760,
+      "decision": "OK",
+      "status": 1,
+      "gasUsed": "50233",
+      "fee": "50233000000000",
+      "booked": "300000000000000",
+      "repaid": "0",
+      "paidBy": "sponsor",
+      "before": {
+        "debt": "1200000000000000",
+        "limit": "1500000000000000",
+        "balance": "20270923000000000"
+      },
+      "after": {
+        "debt": "1500000000000000",
+        "limit": "1500000000000000",
+        "balance": "20270923000000000"
+      }
+    },
+    {
+      "step": "A over the credit limit",
+      "kind": "0x53",
+      "sender": "0x5ef514219D6738e34D7148A083Da88DaaBeFfe28",
+      "txHash": "0x720d6aa2ff95551c033d8f369f4fbff72f2a107c5ab4f9439a4f53aeac130adb",
+      "block": 34634770,
+      "decision": "OVER_CREDIT_LIMIT",
+      "status": 0,
+      "gasUsed": "41285",
+      "fee": "41285000000000",
+      "booked": "0",
+      "repaid": "0",
+      "paidBy": "sender",
+      "before": {
+        "debt": "1500000000000000",
+        "limit": "1500000000000000",
+        "balance": "20270923000000000"
+      },
+      "after": {
+        "debt": "1500000000000000",
+        "limit": "1500000000000000",
+        "balance": "20229638000000000"
+      }
+    },
+    {
+      "step": "App repays A's full line on time",
+      "kind": "normal",
+      "sender": "0x54777e9731f9e394b37D68C51A2DF59daE64e1cf",
+      "txHash": "0x3482f04594bbc1b90c938f25014f6548dd4759e184de05dedbb6f58be5520a95",
+      "block": 34634781,
+      "status": 1,
+      "repaid": "1500000000000000",
+      "creditedBack": "0",
+      "user": "0x5ef514219D6738e34D7148A083Da88DaaBeFfe28",
+      "before": {
+        "debt": "1500000000000000",
+        "limit": "1500000000000000",
+        "balance": "20229638000000000"
+      },
+      "after": {
+        "debt": "0",
+        "limit": "1800000000000000",
+        "balance": "20229638000000000"
+      }
+    },
+    {
+      "step": "A books 1 wei of debt with a plain willPay call",
+      "kind": "normal",
+      "sender": "0x5ef514219D6738e34D7148A083Da88DaaBeFfe28",
+      "txHash": "0x653f7b9bde280d88643d674113a4795e545f4b36d888a872b9fca1f456174a71",
+      "block": 34634788,
+      "status": 1,
+      "repaid": "0",
+      "creditedBack": "0",
+      "user": "0x5ef514219D6738e34D7148A083Da88DaaBeFfe28",
+      "before": {
+        "debt": "0",
+        "limit": "1800000000000000",
+        "balance": "20229638000000000"
+      },
+      "after": {
+        "debt": "1",
+        "limit": "1800000000000000",
+        "balance": "20176691000000000"
+      }
+    },
+    {
+      "step": "A repays the 1 wei: the limit does not move",
+      "kind": "normal",
+      "sender": "0x5ef514219D6738e34D7148A083Da88DaaBeFfe28",
+      "txHash": "0xafe5ef4ce4e47aeecc2bec3e360973737298e5e9dfe97409a80f2a936fc5fbf8",
+      "block": 34634796,
+      "status": 1,
+      "repaid": "1",
+      "creditedBack": "0",
+      "user": "0x5ef514219D6738e34D7148A083Da88DaaBeFfe28",
+      "before": {
+        "debt": "1",
+        "limit": "1800000000000000",
+        "balance": "20176691000000000"
+      },
+      "after": {
+        "debt": "0",
+        "limit": "1800000000000000",
+        "balance": "20107096999999999"
+      }
+    },
+    {
+      "step": "A uses credit again",
+      "kind": "0x53",
+      "sender": "0x5ef514219D6738e34D7148A083Da88DaaBeFfe28",
+      "txHash": "0xdc083042f319d5cdbc8e3beaf2106864e068bf3e4ed883890db5baff758ce34d",
+      "block": 34634803,
+      "decision": "OK",
+      "status": 1,
+      "gasUsed": "50724",
+      "fee": "50724000000000",
+      "booked": "300000000000000",
+      "repaid": "0",
+      "paidBy": "sponsor",
+      "before": {
+        "debt": "0",
+        "limit": "1800000000000000",
+        "balance": "20107096999999999"
+      },
+      "after": {
+        "debt": "300000000000000",
+        "limit": "1800000000000000",
+        "balance": "20107096999999999"
+      }
+    },
+    {
+      "step": "Owner advances the epoch",
+      "kind": "normal",
+      "sender": "0x54777e9731f9e394b37D68C51A2DF59daE64e1cf",
+      "txHash": "0x0e4af43c763fbcbe19732950b10e570e4d450fdb8713cb85816a7891a1a2ea14",
+      "block": 34634815,
+      "status": 1,
+      "repaid": "0",
+      "creditedBack": "0"
+    },
+    {
+      "step": "Owner advances the epoch past A's due date",
+      "kind": "normal",
+      "sender": "0x54777e9731f9e394b37D68C51A2DF59daE64e1cf",
+      "txHash": "0x7fb1c7db092f1e0ee74965f6fb15867a84d42e8fb25d0b47e7587e36a8144609",
+      "block": 34634821,
+      "status": 1,
+      "repaid": "0",
+      "creditedBack": "0"
+    },
+    {
+      "step": "A overdue: frozen",
+      "kind": "0x53",
+      "sender": "0x5ef514219D6738e34D7148A083Da88DaaBeFfe28",
+      "txHash": "0x45d39084890c3cba2e02ae80d348cc67842e570ddd77485f0e73af96f981e023",
+      "block": 34634828,
+      "decision": "OVERDUE",
+      "status": 0,
+      "gasUsed": "36150",
+      "fee": "36150000000000",
+      "booked": "0",
+      "repaid": "0",
+      "paidBy": "sender",
+      "before": {
+        "debt": "300000000000000",
+        "limit": "1800000000000000",
+        "balance": "20107096999999999"
+      },
+      "after": {
+        "debt": "300000000000000",
+        "limit": "1800000000000000",
+        "balance": "20070946999999999"
+      }
+    },
+    {
+      "step": "A repays late from its own wallet",
+      "kind": "normal",
+      "sender": "0x5ef514219D6738e34D7148A083Da88DaaBeFfe28",
+      "txHash": "0xea4624e467608c2bc91a288911efac45f0c5444fd17c0964e66b9315effb6fa9",
+      "block": 34634836,
+      "status": 1,
+      "repaid": "300000000000000",
+      "creditedBack": "0",
+      "user": "0x5ef514219D6738e34D7148A083Da88DaaBeFfe28",
+      "before": {
+        "debt": "300000000000000",
+        "limit": "1800000000000000",
+        "balance": "20070946999999999"
+      },
+      "after": {
+        "debt": "0",
+        "limit": "1500000000000000",
+        "balance": "19711822999999999"
+      }
+    },
+    {
+      "step": "A sponsored again after the late repay",
+      "kind": "0x53",
+      "sender": "0x5ef514219D6738e34D7148A083Da88DaaBeFfe28",
+      "txHash": "0xd056de79eb519e83a39ba732f3bc39b24a4cd4046c135c5355e84150edf3df54",
+      "block": 34634842,
+      "decision": "OK",
+      "status": 1,
+      "gasUsed": "67824",
+      "fee": "67824000000000",
+      "booked": "300000000000000",
+      "repaid": "0",
+      "paidBy": "sponsor",
+      "before": {
+        "debt": "0",
+        "limit": "1500000000000000",
+        "balance": "19711822999999999"
+      },
+      "after": {
+        "debt": "300000000000000",
+        "limit": "1500000000000000",
+        "balance": "19711822999999999"
+      }
+    },
+    {
+      "step": "Deploy RewardGame",
+      "kind": "normal",
+      "txHash": "0xf17e8a975eafc93b8f00da576f3fb70040e81d5d6d5b447f1c470da72f04afb2",
+      "contract": "0x94dD941aea41738ce37B3D560d7581897e2bc228"
+    },
+    {
+      "step": "Owner allowlists RewardGame",
+      "kind": "normal",
+      "sender": "0x54777e9731f9e394b37D68C51A2DF59daE64e1cf",
+      "txHash": "0x27d4a1a2c6582c6db1ed17897c701c2884382ac8c2c82cf964fe39fe4184d399",
+      "block": 34634861,
+      "status": 1,
+      "repaid": "0",
+      "creditedBack": "0"
+    },
+    {
+      "step": "Give a fresh wallet gas for one activation tx",
+      "kind": "normal",
+      "sender": "0x54777e9731f9e394b37D68C51A2DF59daE64e1cf",
+      "txHash": "0x4d34781dbe0aac7efd8427c27a01ee590fdab96bd1f6387829cc03ac8e301ed3",
+      "block": 34634867,
+      "status": 1,
+      "repaid": "0",
+      "creditedBack": "0"
+    },
+    {
+      "step": "Fresh wallet activates (nonce > 0) and is left with 0 PROS",
+      "kind": "normal",
+      "sender": "0xeC7E6bD5607ee75b939D4EBd2bDB7A8f718868D1",
+      "txHash": "0x7fe658e381147461fd2297e93c7c31dcc762a088f126d2253dc431d7c953fef4",
+      "block": 34634874,
+      "status": 1,
+      "repaid": "0",
+      "creditedBack": "0"
+    },
+    {
+      "step": "App enrolls the player",
+      "kind": "normal",
+      "sender": "0x54777e9731f9e394b37D68C51A2DF59daE64e1cf",
+      "txHash": "0xb0cf3d2e3c73fdc1f8dd0001837af549e33980fcca27094354ff68376987b078",
+      "block": 34634880,
+      "status": 1,
+      "repaid": "0",
+      "creditedBack": "0",
+      "user": "0xeC7E6bD5607ee75b939D4EBd2bDB7A8f718868D1",
+      "before": {
+        "debt": "0",
+        "limit": "0",
+        "balance": "0"
+      },
+      "after": {
+        "debt": "0",
+        "limit": "1500000000000000",
+        "balance": "0"
+      }
+    },
+    {
+      "step": "0-PROS player plays: the game repays the gas debt in the same tx",
+      "kind": "0x53",
+      "sender": "0xeC7E6bD5607ee75b939D4EBd2bDB7A8f718868D1",
+      "txHash": "0x4d6bad4b0a424c4ae2f122bb0e1413e0cca4f0cf910ffd17cb040ba6dfec3b98",
+      "block": 34634888,
+      "decision": "OK",
+      "status": 1,
+      "gasUsed": "146563",
+      "fee": "146563000000000",
+      "booked": "300000000000000",
+      "repaid": "300000000000000",
+      "paidBy": "sponsor",
+      "before": {
+        "debt": "0",
+        "limit": "1500000000000000",
+        "balance": "0"
+      },
+      "after": {
+        "debt": "0",
+        "limit": "1500000000000000",
+        "balance": "700000000000000"
+      }
     }
   ],
-  "reconciliation": [
-    {
-      "step": "B control: run(1)",
-      "txHash": "0xd224f2e35ec3ad549adf594c2b6b5c468a7607a54a603bc076046bbc20ec7966",
-      "status": 1,
-      "bookedDebt": "225000000000000",
-      "actualFee": "93773000000000",
-      "paidBy": "sponsor",
-      "bookedOverActual": "2.4x"
-    },
-    {
-      "step": "A revert: run(0) still books debt",
-      "txHash": "0x59e5ebafd34b67017ce54a429c126e2196d403e0f4b6a325b2835d47fa771510",
-      "status": 0,
-      "bookedDebt": "225000000000000",
-      "actualFee": "93740000000000",
-      "paidBy": "sponsor",
-      "bookedOverActual": "2.4x"
-    },
-    {
-      "step": "A fill 1",
-      "txHash": "0x4ce6c9af96144088846823dd18ef2c3ac73cc0834677314fd31bc0330108204a",
-      "status": 1,
-      "bookedDebt": "225000000000000",
-      "actualFee": "56333000000000",
-      "paidBy": "sponsor",
-      "bookedOverActual": "4.0x"
-    },
-    {
-      "step": "A fill 2",
-      "txHash": "0xddf12cbb554ce193c4c5772ad010215fb0820c07aa934537e3be4e4bd53352d2",
-      "status": 1,
-      "bookedDebt": "225000000000000",
-      "actualFee": "56333000000000",
-      "paidBy": "sponsor",
-      "bookedOverActual": "4.0x"
-    },
-    {
-      "step": "A fill 3",
-      "txHash": "0x5414f82ce04406e67bd9830ab70b4de25ddd15a19ecf6c29961f6bef05dd364e",
-      "status": 1,
-      "bookedDebt": "225000000000000",
-      "actualFee": "56333000000000",
-      "paidBy": "sponsor",
-      "bookedOverActual": "4.0x"
-    },
-    {
-      "step": "A fill 4",
-      "txHash": "0x3d8422b98cf9dd87f2da85ac4a4a460251ebf1c93a5d8bfa7d9877b47064b604",
-      "status": 1,
-      "bookedDebt": "225000000000000",
-      "actualFee": "56333000000000",
-      "paidBy": "sponsor",
-      "bookedOverActual": "4.0x"
-    },
-    {
-      "step": "A over credit limit: declined",
-      "txHash": "0x68041c6dce919e382427ca9f7dee61799576e94e1083781f052c017e61f7e65b",
-      "status": 0,
-      "bookedDebt": "0",
-      "actualFee": "50728000000000",
-      "paidBy": "sender (declined)",
-      "bookedOverActual": "-"
-    },
-    {
-      "step": "A after repay: credit reopened and limit grown",
-      "txHash": "0xc33cb7b61e9e211e31d3461a216ff8d561620a96109cfb8c1fb2118ef4d1be3b",
-      "status": 1,
-      "bookedDebt": "225000000000000",
-      "actualFee": "76673000000000",
-      "paidBy": "sponsor",
-      "bookedOverActual": "2.9x"
-    },
-    {
-      "step": "0-PROS wallet calls the app gas-free",
-      "txHash": "0xc5c1e31f34e2fb9bc5037ce196f72a8b6cb0c9a6cbc4574600909b1db4e97e03",
-      "status": 1,
-      "bookedDebt": "225000000000000",
-      "actualFee": "93773000000000",
-      "paidBy": "sponsor",
-      "bookedOverActual": "2.4x"
-    }
-  ],
-  "final": {
-    "A": {
-      "debt": "225000000000000",
-      "limit": "1600000000000000",
-      "onTimeRepays": 1,
-      "balance": "19870923000000000"
-    },
-    "B": {
-      "debt": "225000000000000",
-      "limit": "1200000000000000",
-      "onTimeRepays": 0,
-      "balance": "19979000000000000"
-    },
-    "zeroWallet": {
-      "debt": "225000000000000",
-      "limit": "1200000000000000",
-      "onTimeRepays": 0,
-      "balance": "0"
-    }
+  "after": {
+    "block": 34634898,
+    "vaultLocked": "45003051141000000001"
+  },
+  "reconciliation": {
+    "sponsoredFees": "601658000000000",
+    "repaid": "2167824000000001",
+    "expected": "45003051141000000001",
+    "actual": "45003051141000000001"
   }
 }

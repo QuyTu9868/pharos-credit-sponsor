@@ -1,47 +1,39 @@
-// Live preflight: eth_call CreditSponsor.willPay on Atlantic for each boundary case.
+// Live preflight: eth_call CreditSponsor.willPay and decide() on Atlantic for each boundary case.
 // Read-only, no keys needed: node scripts/onchain-preflight.mjs
+// The reason column comes from the contract (decide), not from this script.
 import { ethers } from "ethers";
 import fs from "fs";
+import { DECISIONS, REFERENCE_APP, SPONSOR, app, provider, sponsor } from "./lib/chain.mjs";
 
-const RPC = process.env.PHAROS_RPC_URL || "https://atlantic.dplabs-internal.com";
-const SPONSOR = "0x921C48176ea5c231d36a12c2F9402eb44eE6ABaE";
-const APP = "0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983"; // ReferenceApp
 const A = "0x5ef514219D6738e34D7148A083Da88DaaBeFfe28";
 const B = "0x2080a9DFD57c2b4352b5C14D4a724D019E5931EF";
 const C = "0x3245727C25D878f3d98Fa9a693c2C0F98884f803"; // never enrolled
+const fee = 1_500_000_000n;
+const cap = await sponsor.maxGasLimit();
 
-const p = new ethers.JsonRpcProvider(RPC, 688689);
-const abi = [
-  "function willPay((uint256 chainId,address sender,uint64 nonce,uint64 gasLimit,uint256 maxFeePerGas,uint256 effectivePriorityFeePerGas,(address to,uint256 value,bytes data)[] calls,bytes payerData) ctx) returns (bool)",
-];
-const s = new ethers.Contract(SPONSOR, abi, p);
-const runData = new ethers.Interface(["function run(uint256)"]).encodeFunctionData("run", [1]);
-
-const block = await p.getBlock("latest");
-const fee = 2n * 10n ** 9n;
-// [case, caller, sender, target, value, gasLimit, expected reason]
+// [case, caller, sender, target, value, gasLimit, expected decision]
 const cases = [
-  ["B control: enrolled, allowlisted, within credit", B, B, APP, 0n, 100_000n, "OK"],
-  ["C calls willPay posing as A", C, A, APP, 0n, 100_000n, "CALLER_NOT_SENDER"],
-  ["C: wallet never enrolled (sybil)", C, C, APP, 0n, 100_000n, "NOT_ENROLLED"],
-  ["A targets a non-allowlisted contract", A, A, "0x000000000000000000000000000000000000dEaD", 0n, 100_000n, "TARGET_NOT_ALLOWED"],
-  ["A attaches nonzero value", A, A, APP, 1n, 100_000n, "BAD_SHAPE"],
-  ["A inflates gasLimit over the 150k cap", A, A, APP, 0n, 200_000n, "GAS_OVER_CAP"],
-  ["A at the 150k gas cap", A, A, APP, 0n, 150_000n, "OK"],
+  ["B control: enrolled, allowlisted, within credit", B, B, REFERENCE_APP, 0n, cap, "OK"],
+  ["C calls willPay posing as A", C, A, REFERENCE_APP, 0n, cap, "CALLER_NOT_SENDER"],
+  ["C: wallet never enrolled (sybil)", C, C, REFERENCE_APP, 0n, cap, "NOT_ENROLLED"],
+  ["A targets a non-allowlisted contract", A, A, "0x000000000000000000000000000000000000dEaD", 0n, cap, "TARGET_NOT_ALLOWED"],
+  ["A attaches nonzero value", A, A, REFERENCE_APP, 1n, cap, "BAD_SHAPE"],
+  ["A puts gasLimit 1 over the cap", A, A, REFERENCE_APP, 0n, cap + 1n, "GAS_OVER_CAP"],
+  ["A signs a fee that would blow through the line", A, A, REFERENCE_APP, 0n, cap, "OVER_CREDIT_LIMIT", 1_000_000_000_000n],
 ];
 
+const block = await provider.getBlock("latest");
 const out = [];
-let failed = 0;
-for (const [name, caller, sender, to, value, gas, expected] of cases) {
-  const ctx = [688689n, sender, 0n, gas, fee, 0n, [[to, value, runData]], "0x"];
-  const tx = { from: caller, to: SPONSOR, data: s.interface.encodeFunctionData("willPay", [ctx]), blockTag: block.number };
-  const [ok] = s.interface.decodeFunctionResult("willPay", await p.call(tx));
-  const match = ok === (expected === "OK");
-  if (!match) failed++;
-  out.push({ case: name, block: block.number, caller, sender, to, value: String(value), gasLimit: String(gas), maxFeePerGas: String(fee), decision: ok ? "accept" : "reject", expectedReason: expected, matchesExpected: match });
-  console.log(match ? "PASS" : "FAIL", ok ? "ACCEPT" : "REJECT", expected.padEnd(20), name);
+for (const [name, from, sender, to, value, gasLimit, expected, maxFee = fee] of cases) {
+  const ctx = [688689n, sender, 0n, gasLimit, maxFee, 0n, [[to, value, app.encodeFunctionData("run", [1])]], "0x"];
+  const opts = { from, blockTag: block.number };
+  const decision = DECISIONS[Number(await sponsor.decide.staticCall(ctx, opts))];
+  const willPay = await sponsor.willPay.staticCall(ctx, opts);
+  const pass = decision === expected && willPay === (expected === "OK");
+  out.push({ case: name, caller: from, sender, to, value: String(value), gasLimit: String(gasLimit), maxFeePerGas: String(maxFee), willPay, decision, expected, pass });
+  console.log(pass ? "PASS" : "FAIL", willPay ? "ACCEPT" : "REJECT", decision.padEnd(20), name);
 }
-fs.mkdirSync("evidence", { recursive: true });
-fs.writeFileSync("evidence/onchain-preflight.json", JSON.stringify({ sponsor: SPONSOR, rpc: RPC, block: block.number, baseFee: String(block.baseFeePerGas), allMatched: failed === 0, cases: out }, null, 2));
+const allPassed = out.every((x) => x.pass);
+fs.writeFileSync("evidence/onchain-preflight.json", JSON.stringify({ sponsor: SPONSOR, block: block.number, baseFee: String(block.baseFeePerGas), allPassed, cases: out }, null, 2) + "\n");
 console.log("wrote evidence/onchain-preflight.json at block", block.number);
-if (failed) process.exit(1);
+process.exit(allPassed ? 0 : 1);
